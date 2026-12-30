@@ -24,20 +24,42 @@ from config import get_config
 
 
 def create_app(config_name: str | None = None) -> Flask:
+    import os
+
     cfg = get_config(config_name)
     if hasattr(cfg, "validate"):
         cfg.validate()
 
-    app = Flask(
-        __name__,
-        template_folder="templates",
-        static_folder="static",
+    is_vercel = bool(os.getenv("VERCEL") or os.getenv("VERCEL_ENV") or (config_name == "vercel"))
+    instance_dir = (
+        "/tmp/threatvision/instance"
+        if (is_vercel and os.name != "nt")
+        else (
+            str(Path(os.getenv("TEMP", ".")) / "threatvision_instance")
+            if is_vercel
+            else None
+        )
     )
+
+    app_kwargs = {
+        "template_folder": "templates",
+        "static_folder": "static",
+    }
+    if instance_dir:
+        Path(instance_dir).mkdir(parents=True, exist_ok=True)
+        app_kwargs["instance_path"] = instance_dir
+
+    app = Flask(__name__, **app_kwargs)
     app.config.from_object(cfg)
 
     # Ensure instance & upload directories exist (outside static web root)
     Path(app.instance_path).mkdir(parents=True, exist_ok=True)
-    Path(app.config["UPLOAD_DIR"]).mkdir(parents=True, exist_ok=True)
+    try:
+        Path(app.config["UPLOAD_DIR"]).mkdir(parents=True, exist_ok=True)
+    except OSError:
+        fallback_uploads = Path(app.instance_path) / "uploads"
+        fallback_uploads.mkdir(parents=True, exist_ok=True)
+        app.config["UPLOAD_DIR"] = str(fallback_uploads)
 
     # Logging
     logging.basicConfig(
@@ -189,9 +211,11 @@ def create_app(config_name: str | None = None) -> Flask:
         if getattr(current_user, "is_authenticated", False):
             join_room(f"user:{current_user.id}")
 
-    # Create tables in SQLite dev / testing automatically (PostgreSQL uses Alembic migrations)
+    # Create tables in SQLite dev / testing / Vercel ephemeral fallback automatically
     with app.app_context():
-        if app.config["SQLALCHEMY_DATABASE_URI"].startswith("sqlite"):
+        db_uri = app.config["SQLALCHEMY_DATABASE_URI"]
+        if db_uri.startswith("sqlite"):
+            Path(db_uri.replace("sqlite:///", "", 1)).parent.mkdir(parents=True, exist_ok=True) if ":memory:" not in db_uri else None
             from sqlalchemy import event
 
             @event.listens_for(db.engine, "connect")
@@ -202,5 +226,6 @@ def create_app(config_name: str | None = None) -> Flask:
 
             db.create_all()
 
-    init_scheduler(app)
+    if not is_vercel:
+        init_scheduler(app)
     return app

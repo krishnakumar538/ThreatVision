@@ -10,6 +10,8 @@ from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(BASE_DIR / ".env")
+IS_VERCEL = bool(os.getenv("VERCEL") or os.getenv("VERCEL_ENV"))
+TMP_DIR = Path("/tmp/threatvision") if os.name != "nt" else Path(os.getenv("TEMP", str(BASE_DIR / "instance"))) / "threatvision"
 
 
 def _env_bool(name: str, default: bool = False) -> bool:
@@ -196,6 +198,38 @@ class ProductionConfig(BaseConfig):
             raise RuntimeError("Production DATABASE_URL must point to PostgreSQL, not SQLite.")
 
 
+def _vercel_db_uri() -> str:
+    raw = (os.getenv("DATABASE_URL") or "").strip()
+    if not raw or (raw.startswith("sqlite:///") and not raw.startswith("sqlite:////tmp")):
+        return f"sqlite:///{(TMP_DIR / 'threatvision.db').as_posix()}"
+    return _normalize_database_url(raw)
+
+
+def _vercel_upload_dir() -> str:
+    raw = (os.getenv("UPLOAD_DIR") or "").strip()
+    if not raw or not Path(raw).is_absolute() or (os.name != "nt" and not raw.startswith("/tmp")):
+        return str((TMP_DIR / "uploads").resolve())
+    return str(Path(raw).resolve())
+
+
+class VercelConfig(BaseConfig):
+    """Serverless-safe config for Vercel (read-only filesystem except /tmp, no background scheduler)."""
+
+    APP_ENV = "production"
+    DEBUG = False
+    TESTING = False
+    SECRET_KEY = os.getenv("SECRET_KEY") or secrets.token_hex(32)
+    PREFERRED_URL_SCHEME = "https"
+    SESSION_COOKIE_SECURE = True
+    REMEMBER_COOKIE_SECURE = True
+    ENABLE_HSTS = True
+    SCHEDULER_ENABLED = False
+    SOCKETIO_ASYNC_MODE = "threading"
+    UPLOAD_DIR = _vercel_upload_dir()
+    SQLALCHEMY_DATABASE_URI = _vercel_db_uri()
+    SQLALCHEMY_ENGINE_OPTIONS = {} if SQLALCHEMY_DATABASE_URI.startswith("sqlite") else {"pool_pre_ping": True}
+
+
 class TestingConfig(BaseConfig):
     APP_ENV = "testing"
     DEBUG = False
@@ -217,10 +251,13 @@ class TestingConfig(BaseConfig):
 CONFIG_MAP = {
     "development": DevelopmentConfig,
     "production": ProductionConfig,
+    "vercel": VercelConfig,
     "testing": TestingConfig,
 }
 
 
 def get_config(name: str | None = None):
+    if name is None and IS_VERCEL:
+        return VercelConfig
     env_name = (name or os.getenv("APP_ENV") or "development").strip().lower()
     return CONFIG_MAP.get(env_name, DevelopmentConfig)
