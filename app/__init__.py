@@ -52,6 +52,12 @@ def create_app(config_name: str | None = None) -> Flask:
     app = Flask(__name__, **app_kwargs)
     app.config.from_object(cfg)
 
+    # Trust reverse-proxy headers (Vercel / Render / Nginx) so HTTPS scheme, cookies,
+    # Flask-WTF CSRF Referer checks, and OAuth external redirect URIs match correctly.
+    from werkzeug.middleware.proxy_fix import ProxyFix
+
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)  # type: ignore[method-assign]
+
     # Ensure instance & upload directories exist (outside static web root)
     Path(app.instance_path).mkdir(parents=True, exist_ok=True)
     try:

@@ -1,6 +1,7 @@
 """Application configuration classes for ThreatVision."""
 from __future__ import annotations
 
+import hashlib
 import os
 import secrets
 from datetime import timedelta
@@ -212,16 +213,27 @@ def _vercel_upload_dir() -> str:
     return str(Path(raw).resolve())
 
 
+def _vercel_secret_key() -> str:
+    explicit = (os.getenv("SECRET_KEY") or "").strip()
+    if explicit:
+        return explicit
+    # Keep CSRF/session signatures consistent across serverless containers when SECRET_KEY
+    # isn't configured yet; always set a strong SECRET_KEY in Vercel Environment Variables.
+    seed = os.getenv("VERCEL_PROJECT_PRODUCTION_URL") or os.getenv("VERCEL_URL") or "threatvision-vercel-fallback"
+    return hashlib.sha256(f"threatvision-csrf:{seed}".encode("utf-8")).hexdigest()
+
+
 class VercelConfig(BaseConfig):
     """Serverless-safe config for Vercel (read-only filesystem except /tmp, no background scheduler)."""
 
     APP_ENV = "production"
     DEBUG = False
     TESTING = False
-    SECRET_KEY = os.getenv("SECRET_KEY") or secrets.token_hex(32)
+    SECRET_KEY = _vercel_secret_key()
     PREFERRED_URL_SCHEME = "https"
     SESSION_COOKIE_SECURE = True
     REMEMBER_COOKIE_SECURE = True
+    WTF_CSRF_SSL_STRICT = True
     ENABLE_HSTS = True
     SCHEDULER_ENABLED = False
     SOCKETIO_ASYNC_MODE = "threading"
