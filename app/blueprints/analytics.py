@@ -26,7 +26,7 @@ def page():
 @login_required
 def api_analytics():
     days = safe_int(request.args.get("days", 30), default=30, min_val=0, max_val=3650)
-    include_demo = request.args.get("include_demo", "true").lower() != "false"
+    include_demo = request.args.get("include_demo", "false").lower() == "true"
     return jsonify(get_analytics_data(days=days or None, include_demo=include_demo))
 
 
@@ -35,7 +35,7 @@ def api_analytics():
 @limiter.limit("10 per minute")
 def api_export_csv():
     days = safe_int(request.args.get("days", 30), default=30, min_val=0, max_val=3650)
-    include_demo = request.args.get("include_demo", "true").lower() != "false"
+    include_demo = request.args.get("include_demo", "false").lower() == "true"
     data = get_analytics_data(days=days or None, include_demo=include_demo)
 
     rows = [[k, v] for k, v in data["counts"].items()]
@@ -61,7 +61,7 @@ def api_export_csv():
 @limiter.limit("10 per minute")
 def api_export_pdf():
     days = safe_int(request.args.get("days", 30), default=30, min_val=0, max_val=3650)
-    include_demo = request.args.get("include_demo", "true").lower() != "false"
+    include_demo = request.args.get("include_demo", "false").lower() == "true"
     data = get_analytics_data(days=days or None, include_demo=include_demo)
     pdf_bytes = build_analytics_pdf(data)
     db.session.add(ExportHistory(user_id=current_user.id, export_type="pdf", module="analytics", label=f"Analytics Summary ({days or 'all'}d)", item_count=len(data["counts"])))

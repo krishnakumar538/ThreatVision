@@ -8,6 +8,7 @@ from app.extensions import db, limiter, socketio
 from app.models.intel import CyberNews
 from app.models.source import Source
 from app.security.validators import validate_pagination
+from app.services.intel.bootstrap import auto_sync_if_stale, ensure_default_sources
 from app.services.intel.feeds import sync_rss_news_sources
 
 bp = Blueprint("news", __name__)
@@ -22,13 +23,14 @@ def page():
 @bp.route("/api/news")
 @login_required
 def api_list():
+    auto_sync_if_stale(interval_minutes=60)
     page_num, per_page = validate_pagination(request.args)
     q = (request.args.get("q") or "").strip()
     category = (request.args.get("category") or "").strip().lower()
     severity = (request.args.get("severity") or "").strip().lower()
     source = (request.args.get("source") or "").strip()
 
-    query = CyberNews.query.filter(CyberNews.deleted_at.is_(None))
+    query = CyberNews.query.filter(CyberNews.deleted_at.is_(None), CyberNews.is_demo.is_(False))
     if q:
         like = f"%{q}%"
         query = query.filter((CyberNews.title.ilike(like)) | (CyberNews.summary.ilike(like)) | (CyberNews.source_name.ilike(like)))
@@ -70,6 +72,7 @@ def api_detail(item_id: int):
 @login_required
 @limiter.limit("4 per minute")
 def api_refresh():
+    ensure_default_sources()
     res = sync_rss_news_sources()
     if res.get("total_inserted", 0) > 0:
         try:

@@ -7,6 +7,7 @@ from flask_login import login_required
 from app.extensions import db, limiter
 from app.models.intel import CVERecord, SecurityAdvisory
 from app.security.validators import is_valid_cve_id, validate_pagination
+from app.services.intel.bootstrap import ensure_default_sources
 from app.services.intel.feeds import fetch_live_cve, sync_cisa_kev, sync_nvd_recent
 
 bp = Blueprint("cves", __name__)
@@ -103,6 +104,7 @@ def api_advisories():
 @login_required
 @limiter.limit("4 per minute")
 def api_refresh():
+    ensure_default_sources()
     nvd = sync_nvd_recent()
     kev = sync_cisa_kev(limit=60)
     return jsonify({"nvd": nvd, "kev": kev})

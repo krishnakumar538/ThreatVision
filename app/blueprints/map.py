@@ -22,7 +22,7 @@ def api_markers():
     category = request.args.get("category", "all").strip().lower()
     severity = request.args.get("severity", "all").strip().lower()
     days = safe_int(request.args.get("days", 365), default=365, min_val=0, max_val=3650)
-    include_demo = request.args.get("include_demo", "true").lower() != "false"
+    include_demo = request.args.get("include_demo", "false").lower() == "true"
     data = get_map_markers(
         category=category,
         severity=severity,

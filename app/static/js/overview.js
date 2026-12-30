@@ -30,19 +30,17 @@ async function renderPreviewMap() {
 
 async function loadOverview() {
   const days = document.getElementById('ov-days').value;
-  const includeDemo = document.getElementById('ov-demo').checked;
   const kpiEl = document.getElementById('ov-kpis');
   const recentEl = document.getElementById('ov-recent');
   try {
     const [data, mapData] = await Promise.all([
-      apiFetch(`/api/overview?days=${encodeURIComponent(days)}&include_demo=${includeDemo}`),
-      apiFetch(`/api/map/markers?days=${encodeURIComponent(days || 365)}&include_demo=${includeDemo}`),
+      apiFetch(`/api/overview?days=${encodeURIComponent(days)}`),
+      apiFetch(`/api/map/markers?days=${encodeURIComponent(days || 365)}`),
     ]);
 
     const c = data.counts;
     document.getElementById('ov-updated').textContent = `Last updated: ${fmtDate(data.last_updated)}`;
     document.getElementById('ov-activity-ts').textContent = fmtDate(data.last_updated);
-    document.getElementById('ov-demo-banner').hidden = !(data.has_demo_data && includeDemo);
 
     kpiEl.innerHTML = [
       { label: 'Cyber News', val: c.news, foot: 'Deduplicated RSS & API feeds', href: '/news' },
@@ -130,11 +128,10 @@ window.addEventListener('resize', () => {
 });
 
 document.getElementById('ov-days').addEventListener('change', loadOverview);
-document.getElementById('ov-demo').addEventListener('change', loadOverview);
 document.getElementById('ov-refresh').addEventListener('click', async (e) => {
   const btn = e.currentTarget;
   btn.disabled = true;
-  btn.textContent = 'Refreshing...';
+  btn.textContent = 'Syncing feeds...';
   try {
     await apiFetch('/api/overview/refresh', { method: 'POST' });
     await loadOverview();
@@ -147,4 +144,6 @@ document.getElementById('ov-refresh').addEventListener('click', async (e) => {
 });
 
 window.addEventListener('tv:new_article', loadOverview);
+// Auto-refresh Overview every hour while open in browser
+setInterval(loadOverview, 60 * 60 * 1000);
 loadOverview();

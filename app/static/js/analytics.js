@@ -12,10 +12,9 @@ function makeChart(id, cfg) {
 
 async function loadAnalytics() {
   const days = document.getElementById('an-days').value;
-  const includeDemo = document.getElementById('an-demo').checked;
   const anomEl = document.getElementById('an-anomalies');
   try {
-    const data = await apiFetch(`/api/analytics?days=${encodeURIComponent(days)}&include_demo=${includeDemo}`);
+    const data = await apiFetch(`/api/analytics?days=${encodeURIComponent(days)}&include_demo=false`);
     const monthly = data.monthly_trends || [];
     makeChart('an-monthly-chart', {
       type: 'line',
@@ -78,16 +77,13 @@ async function loadAnalytics() {
 }
 
 document.getElementById('an-days').addEventListener('change', loadAnalytics);
-document.getElementById('an-demo').addEventListener('change', loadAnalytics);
 document.getElementById('an-export-csv').addEventListener('click', () => {
   const days = document.getElementById('an-days').value;
-  const demo = document.getElementById('an-demo').checked;
-  window.location.href = `/api/analytics/export/csv?days=${encodeURIComponent(days)}&include_demo=${demo}`;
+  window.location.href = `/api/analytics/export/csv?days=${encodeURIComponent(days)}&include_demo=false`;
 });
 document.getElementById('an-export-pdf').addEventListener('click', () => {
   const days = document.getElementById('an-days').value;
-  const demo = document.getElementById('an-demo').checked;
-  window.location.href = `/api/analytics/export/pdf?days=${encodeURIComponent(days)}&include_demo=${demo}`;
+  window.location.href = `/api/analytics/export/pdf?days=${encodeURIComponent(days)}&include_demo=false`;
 });
 
 loadAnalytics();
