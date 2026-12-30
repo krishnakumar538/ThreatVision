@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block page_title %}{{ i18n.get('nav_settings', 'Settings') }}{% endblock %}
+{% block content %}
+<div class="tv-grid tv-grid-2">
+  <div class="tv-card">
+    <div class="tv-card-header"><h2 class="tv-card-title">Appearance, Language &amp; Alerts</h2></div>
+    <form id="set-pref-form">
+      <div class="tv-field">
+        <label class="tv-label" for="set-theme">Theme</label>
+        <select id="set-theme" class="tv-select">
+          <option value="light">Light SOC (Default)</option>
+          <option value="dark">Dark Mode</option>
+        </select>
+      </div>
+      <div class="tv-field">
+        <label class="tv-label" for="set-lang">Preferred language (UI &amp; AI output)</label>
+        <select id="set-lang" class="tv-select">
+          {% for lang in languages %}
+            <option value="{{ lang.code }}">{{ lang.native }} — {{ lang.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="tv-field">
+        <label class="tv-label" for="set-min-sev">Minimum alert severity</label>
+        <select id="set-min-sev" class="tv-select">
+          <option value="info">Info</option>
+          <option value="low">Low</option>
+          <option value="medium">Medium</option>
+          <option value="high">High</option>
+          <option value="critical">Critical only</option>
+        </select>
+      </div>
+      <div class="tv-stack" style="gap:6px;margin-bottom:14px;font-size:13px">
+        <label><input id="set-email-notif" type="checkbox"> Email alert delivery</label>
+        <label><input id="set-n-cve" type="checkbox"> New CVE alerts</label>
+        <label><input id="set-n-adv" type="checkbox"> Critical advisory alerts</label>
+        <label><input id="set-n-mal" type="checkbox"> Malware updates</label>
+        <label><input id="set-n-br" type="checkbox"> Data breach announcements</label>
+        <label><input id="set-telemetry" type="checkbox"> Share anonymous usage diagnostics (privacy control)</label>
+      </div>
+      <button type="submit" class="tv-btn tv-btn-primary">Save Preferences</button>
+    </form>
+  </div>
+
+  <div class="tv-stack">
+    <div class="tv-card">
+      <div class="tv-card-header"><h2 class="tv-card-title">Change Password</h2></div>
+      <form id="set-pwd-form">
+        <div class="tv-field"><label class="tv-label" for="set-cur-pwd">Current password</label><input id="set-cur-pwd" class="tv-input" type="password"></div>
+        <div class="tv-field"><label class="tv-label" for="set-new-pwd">New password (10+ chars, upper/lower/number)</label><input id="set-new-pwd" class="tv-input" type="password" required minlength="10"></div>
+        <button type="submit" class="tv-btn tv-btn-primary">Update Password</button>
+      </form>
+      <div class="tv-muted" id="set-auth-status" style="margin-top:12px"></div>
+    </div>
+
+    <div class="tv-card">
+      <div class="tv-card-header">
+        <h2 class="tv-card-title">Active Sessions</h2>
+        <button id="set-revoke-others" class="tv-btn tv-btn-sm" type="button">Revoke all others</button>
+      </div>
+      <div id="set-sessions" class="tv-stack" style="gap:8px"></div>
+    </div>
+  </div>
+</div>
+
+{% if current_user.role == 'admin' %}
+<div class="tv-card" style="margin-top:16px">
+  <div class="tv-card-header"><h2 class="tv-card-title">Admin: Sources &amp; Audit Log</h2></div>
+  <div class="tv-grid tv-grid-2">
+    <div>
+      <h3 style="font-size:13px;margin:0 0 8px">Configured Sources</h3>
+      <div id="admin-sources" class="tv-stack" style="gap:6px"></div>
+    </div>
+    <div>
+      <h3 style="font-size:13px;margin:0 0 8px">Recent Audit Events</h3>
+      <div id="admin-audit" class="tv-stack" style="gap:6px;max-height:260px;overflow-y:auto"></div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<div class="tv-card" style="margin-top:16px;border-color:var(--tv-sev-critical)">
+  <div class="tv-card-header"><h2 class="tv-card-title" style="color:var(--tv-sev-critical)">Danger Zone: Delete Account</h2></div>
+  <p class="tv-muted" style="margin-top:0">Deleting your account permanently cascades and removes your profile, preferences, sessions, saved reports, notifications, phishing checks, and AI chat history.</p>
+  <form id="set-delete-form" class="tv-row">
+    <input id="set-del-confirm" class="tv-input" style="max-width:220px" type="text" placeholder="Type DELETE to confirm" required>
+    <button type="submit" class="tv-btn tv-btn-danger">Delete My Account</button>
+  </form>
+</div>
+{% endblock %}
+{% block scripts %}
+<script type="module" src="{{ url_for('static', filename='js/settings.js') }}"></script>
+{% endblock %}

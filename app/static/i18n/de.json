@@ -1,0 +1,21 @@
+{
+  "tagline_short": "Defensive Intelligenz",
+  "nav_section_intel": "Intelligenz",
+  "nav_section_ops": "Analyse & Arbeitsbereich",
+  "nav_section_account": "Konto",
+  "nav_overview": "Übersicht",
+  "nav_map": "Globale Bedrohungskarte",
+  "nav_news": "Cyber-Nachrichten",
+  "nav_malware": "Malware-Intelligenz",
+  "nav_breaches": "Datenpannen",
+  "nav_cves": "CVE & Warnungen",
+  "nav_actors": "Bedrohungsakteure",
+  "nav_phishing": "Phishing-Analyse",
+  "nav_analytics": "Analytik",
+  "nav_ai": "KI-Assistent",
+  "nav_notifications": "Benachrichtigungen",
+  "nav_reports": "Gespeicherte Berichte",
+  "nav_settings": "Einstellungen",
+  "nav_profile": "Profil",
+  "btn_logout": "Abmelden"
+}

@@ -1,0 +1,21 @@
+{
+  "tagline_short": "Renseignement défensif",
+  "nav_section_intel": "Renseignement",
+  "nav_section_ops": "Analyse et espace",
+  "nav_section_account": "Compte",
+  "nav_overview": "Aperçu",
+  "nav_map": "Carte mondiale des menaces",
+  "nav_news": "Actualités cyber",
+  "nav_malware": "Logiciels malveillants",
+  "nav_breaches": "Fuites de données",
+  "nav_cves": "CVE et avis",
+  "nav_actors": "Acteurs de la menace",
+  "nav_phishing": "Hameçonnage",
+  "nav_analytics": "Analyses",
+  "nav_ai": "Assistant IA",
+  "nav_notifications": "Notifications",
+  "nav_reports": "Rapports enregistrés",
+  "nav_settings": "Paramètres",
+  "nav_profile": "Profil",
+  "btn_logout": "Déconnexion"
+}

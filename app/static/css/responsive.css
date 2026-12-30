@@ -1,0 +1,57 @@
+/* ThreatVision Responsive Rules */
+@media (max-width: 1200px) {
+  .tv-grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tv-grid-2-1 {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 960px) {
+  .tv-sidebar {
+    transform: translateX(-100%);
+  }
+  .tv-sidebar.open {
+    transform: translateX(0);
+  }
+  .tv-sidebar-backdrop.open {
+    display: block;
+  }
+  .tv-main {
+    margin-left: 0;
+  }
+  .tv-mobile-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .tv-grid-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tv-chat-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .tv-content {
+    padding: 14px;
+  }
+  .tv-topbar {
+    padding: 0 14px;
+  }
+  .tv-grid-4,
+  .tv-grid-3,
+  .tv-grid-2 {
+    grid-template-columns: 1fr;
+  }
+  .tv-toolbar .tv-input,
+  .tv-toolbar .tv-select {
+    max-width: none;
+    width: 100%;
+  }
+  .tv-globe-box {
+    height: 360px;
+  }
+}

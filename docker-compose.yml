@@ -1,0 +1,48 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: threatvision
+      POSTGRES_USER: threatvision
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-in-production}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U threatvision -d threatvision"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+
+  web:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    env_file:
+      - .env
+    environment:
+      APP_ENV: production
+      DATABASE_URL: postgresql+psycopg://threatvision:${POSTGRES_PASSWORD:-change-me-in-production}@db:5432/threatvision
+      RATELIMIT_STORAGE_URI: redis://redis:6379/0
+      SOCKETIO_MESSAGE_QUEUE: redis://redis:6379/1
+      SCHEDULER_ENABLED: "true"
+    ports:
+      - "5000:5000"
+    volumes:
+      - uploads:/app/instance/uploads
+
+volumes:
+  pgdata:
+  redisdata:
+  uploads:

@@ -1,0 +1,21 @@
+{
+  "tagline_short": "रक्षात्मक खुफिया जानकारी",
+  "nav_section_intel": "खुफिया जानकारी",
+  "nav_section_ops": "विश्लेषण और कार्यक्षेत्र",
+  "nav_section_account": "खाता",
+  "nav_overview": "अवलोकन",
+  "nav_map": "वैश्विक खतरा मानचित्र",
+  "nav_news": "साइबर समाचार",
+  "nav_malware": "मैलवेयर जानकारी",
+  "nav_breaches": "डेटा उल्लंघन",
+  "nav_cves": "CVE और परामर्श",
+  "nav_actors": "खतरा समूह",
+  "nav_phishing": "फ़िशिंग जानकारी",
+  "nav_analytics": "विश्लेषण",
+  "nav_ai": "AI सहायक",
+  "nav_notifications": "सूचनाएं",
+  "nav_reports": "सहेजी गई रिपोर्ट",
+  "nav_settings": "सेटिंग्स",
+  "nav_profile": "प्रोफ़ाइल",
+  "btn_logout": "साइन आउट"
+}

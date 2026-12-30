@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}User Profile{% endblock %}
+{% block page_title %}{{ i18n.get('nav_profile', 'User Profile') }}{% endblock %}
+{% block content %}
+<div class="tv-grid tv-grid-2-1">
+  <div class="tv-card">
+    <div class="tv-card-header"><h2 class="tv-card-title">Edit Profile</h2></div>
+    <div class="tv-row" style="margin-bottom:18px">
+      <div id="prof-avatar-box" class="tv-avatar-sm" style="width:68px;height:68px;font-size:24px">?</div>
+      <div>
+        <label class="tv-btn tv-btn-sm" for="prof-avatar-input" style="cursor:pointer">Upload Picture (PNG/JPG/WebP)</label>
+        <input id="prof-avatar-input" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+        <div class="tv-muted" style="font-size:11.5px;margin-top:4px">Stored securely outside the web root, validated &amp; re-encoded.</div>
+      </div>
+    </div>
+
+    <form id="prof-form">
+      <div class="tv-field"><label class="tv-label" for="prof-name">Full name</label><input id="prof-name" class="tv-input" type="text" maxlength="160"></div>
+      <div class="tv-field"><label class="tv-label" for="prof-org">Organization</label><input id="prof-org" class="tv-input" type="text" maxlength="160"></div>
+      <div class="tv-field"><label class="tv-label" for="prof-title">Role / Title</label><input id="prof-title" class="tv-input" type="text" maxlength="120"></div>
+      <div class="tv-field"><label class="tv-label" for="prof-bio">Bio</label><textarea id="prof-bio" class="tv-textarea" maxlength="1000"></textarea></div>
+      <button type="submit" class="tv-btn tv-btn-primary">Save Profile</button>
+    </form>
+  </div>
+
+  <div class="tv-card">
+    <div class="tv-card-header"><h2 class="tv-card-title">Account Summary</h2></div>
+    <div id="prof-summary" class="tv-stack"></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script type="module" src="{{ url_for('static', filename='js/profile.js') }}"></script>
+{% endblock %}

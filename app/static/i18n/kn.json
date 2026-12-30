@@ -1,0 +1,21 @@
+{
+  "tagline_short": "ರಕ್ಷಣಾತ್ಮಕ ಗುಪ್ತಚರ ವೇದಿಕೆ",
+  "nav_section_intel": "ಗುಪ್ತಚರ ಮಾಹಿತಿ",
+  "nav_section_ops": "ವಿಶ್ಲೇಷಣೆ ಮತ್ತು ಕಾರ್ಯಕ್ಷೇತ್ರ",
+  "nav_section_account": "ಖಾತೆ",
+  "nav_overview": "ಅವಲೋಕನ",
+  "nav_map": "ಜಾಗತಿಕ ಬೆದರಿಕೆ ನಕ್ಷೆ",
+  "nav_news": "ಸೈಬರ್ ಸುದ್ದಿ",
+  "nav_malware": "ಮಾಲ್‌ವೇರ್ ಮಾಹಿತಿ",
+  "nav_breaches": "ಡೇಟಾ ಉಲ್ಲಂಘನೆಗಳು",
+  "nav_cves": "CVE ಮತ್ತು ಸಲಹೆಗಳು",
+  "nav_actors": "ಬೆದರಿಕೆ ಗುಂಪುಗಳು",
+  "nav_phishing": "ಫಿಶಿಂಗ್ ಮಾಹಿತಿ",
+  "nav_analytics": "ವಿಶ್ಲೇಷಣೆ",
+  "nav_ai": "AI ಸಹಾಯಕ",
+  "nav_notifications": "ಅಧಿಸೂಚನೆಗಳು",
+  "nav_reports": "ಉಳಿಸಿದ ವರದಿಗಳು",
+  "nav_settings": "ಸೆಟ್ಟಿಂಗ್‌ಗಳು",
+  "nav_profile": "ಪ್ರೊಫೈಲ್",
+  "btn_logout": "ಸೈನ್ ಔಟ್"
+}

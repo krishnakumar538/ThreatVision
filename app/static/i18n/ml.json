@@ -1,0 +1,21 @@
+{
+  "tagline_short": "പ്രതിരോധ ഇന്റലിജൻസ്",
+  "nav_section_intel": "ഇന്റലിജൻസ്",
+  "nav_section_ops": "വിശകലനവും വർക്ക്‌സ്‌പെയ്‌സും",
+  "nav_section_account": "അക്കൗണ്ട്",
+  "nav_overview": "അവലോകനം",
+  "nav_map": "ആഗോള ഭീഷണി ഭൂപടം",
+  "nav_news": "സൈബർ വാർത്തകൾ",
+  "nav_malware": "മാൽവെയർ വിവരങ്ങൾ",
+  "nav_breaches": "ഡാറ്റാ ലംഘനങ്ങൾ",
+  "nav_cves": "CVE & നിർദ്ദേശങ്ങൾ",
+  "nav_actors": "ഭീഷണി ഗ്രൂപ്പുകൾ",
+  "nav_phishing": "ഫിഷിംഗ് വിവരങ്ങൾ",
+  "nav_analytics": "അനലിറ്റിക്സ്",
+  "nav_ai": "AI സഹായി",
+  "nav_notifications": "അറിയിപ്പുകൾ",
+  "nav_reports": "സംരക്ഷിച്ച റിപ്പോർട്ടുകൾ",
+  "nav_settings": "ക്രമീകരണങ്ങൾ",
+  "nav_profile": "പ്രൊഫൈൽ",
+  "btn_logout": "സൈൻ ഔട്ട്"
+}

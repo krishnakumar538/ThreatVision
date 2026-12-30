@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Threat Actors{% endblock %}
+{% block page_title %}{{ i18n.get('nav_actors', 'Threat Actors') }}{% endblock %}
+{% block content %}
+<div class="tv-toolbar">
+  <input id="act-q" class="tv-input" type="search" placeholder="Search actor name, alias, MITRE ID...">
+  <select id="act-sector" class="tv-select">
+    <option value="all">All target sectors</option>
+    <option value="Government">Government</option>
+    <option value="Energy">Energy</option>
+    <option value="Finance">Financial Services</option>
+    <option value="Healthcare">Healthcare</option>
+    <option value="Technology">Technology</option>
+    <option value="Defense">Defense</option>
+  </select>
+  <button id="act-search-btn" class="tv-btn tv-btn-primary tv-btn-sm" type="button">Filter</button>
+</div>
+<div id="act-grid" class="tv-grid tv-grid-2"></div>
+{% endblock %}
+{% block scripts %}
+<script type="module" src="{{ url_for('static', filename='js/actors.js') }}"></script>
+{% endblock %}

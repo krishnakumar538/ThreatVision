@@ -1,0 +1,21 @@
+{
+  "tagline_short": "방어적 위협 인텔리전스",
+  "nav_section_intel": "인텔리전스",
+  "nav_section_ops": "분석 및 작업 공간",
+  "nav_section_account": "계정",
+  "nav_overview": "개요",
+  "nav_map": "글로벌 위협 지도",
+  "nav_news": "사이버 보안 뉴스",
+  "nav_malware": "악성코드 인텔리전스",
+  "nav_breaches": "데이터 유출",
+  "nav_cves": "CVE 및 권고",
+  "nav_actors": "위협 그룹",
+  "nav_phishing": "피싱 인텔리전스",
+  "nav_analytics": "분석",
+  "nav_ai": "AI 어시스턴트",
+  "nav_notifications": "알림",
+  "nav_reports": "저장된 보고서",
+  "nav_settings": "설정",
+  "nav_profile": "프로필",
+  "btn_logout": "로그아웃"
+}

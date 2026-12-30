@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Phishing Intelligence{% endblock %}
+{% block page_title %}{{ i18n.get('nav_phishing', 'Phishing Intelligence') }}{% endblock %}
+{% block content %}
+<div class="tv-demo-banner">
+  <strong>Safe inspection guarantee:</strong> Submitted URLs are analyzed strictly as text strings and checked via configured reputation APIs. ThreatVision <em>never</em> visits, renders, or follows links.
+</div>
+
+<div class="tv-grid tv-grid-2-1" style="margin-bottom:16px">
+  <div class="tv-card">
+    <div class="tv-card-header"><h2 class="tv-card-title">Analyze Suspicious URL or Email Body</h2></div>
+    <form id="ph-form">
+      <div class="tv-field">
+        <label class="tv-label" for="ph-type">Input type</label>
+        <select id="ph-type" class="tv-select">
+          <option value="url">URL string (never visited)</option>
+          <option value="email">Email body text (never rendered)</option>
+        </select>
+      </div>
+      <div class="tv-field">
+        <label class="tv-label" for="ph-content">Paste URL or email text</label>
+        <textarea id="ph-content" class="tv-textarea tv-mono" required placeholder="https://suspicious-example[.]invalid/login"></textarea>
+      </div>
+      <button id="ph-submit" type="submit" class="tv-btn tv-btn-primary">Run Defensive Check</button>
+    </form>
+  </div>
+
+  <div class="tv-card">
+    <div class="tv-card-header"><h2 class="tv-card-title">Phishing Awareness Tips</h2></div>
+    <ul class="tv-muted" style="padding-left:18px;margin:0;line-height:1.7">
+      <li>Watch for urgent threats, account lockout warnings, or OTP/password requests.</li>
+      <li>Inspect lookalike domains, punycode (<span class="tv-mono">xn--</span>), and excessive subdomains.</li>
+      <li>An absent API result means <strong>no result from source</strong>, never guaranteed safe.</li>
+      <li>Verify sensitive requests via an independent official phone number or bookmark.</li>
+    </ul>
+  </div>
+</div>
+
+<div id="ph-result" class="tv-card" style="margin-bottom:16px" hidden></div>
+
+<div class="tv-card">
+  <div class="tv-card-header"><h2 class="tv-card-title">Your Check History</h2></div>
+  <div id="ph-history" class="tv-table-wrap"></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script type="module" src="{{ url_for('static', filename='js/phishing.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,21 @@
+{
+  "tagline_short": "Defensive Intelligence",
+  "nav_section_intel": "Intelligence",
+  "nav_section_ops": "Analysis & Workspace",
+  "nav_section_account": "Account",
+  "nav_overview": "Overview",
+  "nav_map": "Global Threat Map",
+  "nav_news": "Cyber News",
+  "nav_malware": "Malware Intelligence",
+  "nav_breaches": "Data Breaches",
+  "nav_cves": "CVE & Advisories",
+  "nav_actors": "Threat Actors",
+  "nav_phishing": "Phishing Intelligence",
+  "nav_analytics": "Analytics",
+  "nav_ai": "AI Assistant",
+  "nav_notifications": "Notifications",
+  "nav_reports": "Saved Reports",
+  "nav_settings": "Settings",
+  "nav_profile": "Profile",
+  "btn_logout": "Sign out"
+}

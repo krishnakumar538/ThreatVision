@@ -1,0 +1,21 @@
+{
+  "tagline_short": "استخبارات دفاعية",
+  "nav_section_intel": "الاستخبارات",
+  "nav_section_ops": "التحليل ومساحة العمل",
+  "nav_section_account": "الحساب",
+  "nav_overview": "نظرة عامة",
+  "nav_map": "خريطة التهديدات العالمية",
+  "nav_news": "أخبار الأمن السيبراني",
+  "nav_malware": "استخبارات البرمجيات الخبيثة",
+  "nav_breaches": "تسريبات البيانات",
+  "nav_cves": "ثغرات CVE والتنبيهات",
+  "nav_actors": "مجموعات التهديد",
+  "nav_phishing": "استخبارات التصيد",
+  "nav_analytics": "التحليلات",
+  "nav_ai": "المساعد الذكي",
+  "nav_notifications": "الإشعارات",
+  "nav_reports": "التقارير المحفوظة",
+  "nav_settings": "الإعدادات",
+  "nav_profile": "الملف الشخصي",
+  "btn_logout": "تسجيل الخروج"
+}

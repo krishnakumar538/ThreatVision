@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Saved Reports{% endblock %}
+{% block page_title %}{{ i18n.get('nav_reports', 'Saved Reports') }}{% endblock %}
+{% block content %}
+<div class="tv-toolbar">
+  <input id="rep-q" class="tv-input" type="search" placeholder="Search saved reports or notes...">
+  <select id="rep-type" class="tv-select">
+    <option value="all">All types</option>
+    <option value="news">News</option>
+    <option value="cve">CVE</option>
+    <option value="malware">Malware</option>
+    <option value="breach">Breach</option>
+    <option value="advisory">Advisory</option>
+    <option value="actor">Threat Actor</option>
+  </select>
+  <select id="rep-coll" class="tv-select"><option value="">All collections</option></select>
+  <button id="rep-filter-btn" class="tv-btn tv-btn-sm" type="button">Filter</button>
+  <div class="tv-spacer"></div>
+  <button id="rep-export-csv" class="tv-btn tv-btn-sm" type="button">Export CSV</button>
+  <button id="rep-export-pdf" class="tv-btn tv-btn-primary tv-btn-sm" type="button">Export PDF</button>
+</div>
+
+<div class="tv-grid tv-grid-2-1" style="margin-bottom:16px">
+  <div class="tv-stack" id="rep-list"></div>
+  <div class="tv-stack">
+    <div class="tv-card">
+      <div class="tv-card-header"><h2 class="tv-card-title">Collections</h2></div>
+      <form id="coll-form" class="tv-row" style="margin-bottom:12px;flex-wrap:nowrap">
+        <input id="coll-name" class="tv-input" type="text" placeholder="New collection name..." required>
+        <button class="tv-btn tv-btn-sm tv-btn-primary" type="submit">Add</button>
+      </form>
+      <div id="coll-list" class="tv-stack" style="gap:6px"></div>
+    </div>
+    <div class="tv-card">
+      <div class="tv-card-header"><h2 class="tv-card-title">Download History</h2></div>
+      <div id="export-history" class="tv-stack" style="gap:6px"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script type="module" src="{{ url_for('static', filename='js/reports.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Overview{% endblock %}
+{% block page_title %}{{ i18n.get('nav_overview', 'Overview') }}{% endblock %}
+{% block content %}
+<div class="tv-toolbar">
+  <select id="ov-days" class="tv-select" aria-label="Date range">
+    <option value="7">Last 7 days</option>
+    <option value="30" selected>Last 30 days</option>
+    <option value="90">Last 90 days</option>
+    <option value="365">Last 12 months</option>
+    <option value="0">All time</option>
+  </select>
+  <label class="tv-row tv-muted" style="font-size:12.5px">
+    <input id="ov-demo" type="checkbox" checked> Include labeled demo records
+  </label>
+  <div class="tv-spacer"></div>
+  <span id="ov-updated" class="tv-muted">Last updated: —</span>
+  <button id="ov-refresh" class="tv-btn tv-btn-primary tv-btn-sm" type="button">↻ Refresh Feeds</button>
+</div>
+
+<div id="ov-demo-banner" class="tv-demo-banner" hidden>
+  <span>Some figures include seeded <strong>Demo data</strong> records (labeled on each item and excluded from AI factual answers).</span>
+</div>
+
+<div id="ov-kpis" class="tv-grid tv-grid-4" style="margin-bottom:16px">
+  <div class="tv-card tv-skeleton" style="height:98px"></div>
+  <div class="tv-card tv-skeleton" style="height:98px"></div>
+  <div class="tv-card tv-skeleton" style="height:98px"></div>
+  <div class="tv-card tv-skeleton" style="height:98px"></div>
+</div>
+
+<div class="tv-grid tv-grid-2-1" style="margin-bottom:16px">
+  <div class="tv-card">
+    <div class="tv-card-header">
+      <h2 class="tv-card-title">Severity Distribution</h2>
+      <a class="tv-btn tv-btn-sm" href="{{ url_for('analytics.page') }}">Open Analytics</a>
+    </div>
+    <div class="tv-chart-wrap"><canvas id="ov-sev-chart"></canvas></div>
+  </div>
+
+  <div class="tv-card">
+    <div class="tv-card-header">
+      <h2 class="tv-card-title">Threat Map Preview</h2>
+      <div class="tv-row" style="gap:6px">
+        <button id="ov-map-mode" class="tv-btn tv-btn-sm" type="button">3D Globe</button>
+        <a class="tv-btn tv-btn-sm" href="{{ url_for('map.page') }}">Full Map</a>
+      </div>
+    </div>
+    <div id="ov-globe-preview" class="tv-globe-preview"></div>
+    <p id="ov-map-note" class="tv-muted" style="margin:8px 0 0;font-size:11.5px">All 177 countries shown. Markers appear only when a verified source provides a location.</p>
+  </div>
+</div>
+
+<div class="tv-card">
+  <div class="tv-card-header">
+    <h2 class="tv-card-title">Recent Intelligence Activity</h2>
+    <span class="tv-muted" id="ov-activity-ts">—</span>
+  </div>
+  <div id="ov-recent" class="tv-stack"></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js" defer></script>
+<script type="module" src="{{ url_for('static', filename='js/overview.js') }}"></script>
+{% endblock %}

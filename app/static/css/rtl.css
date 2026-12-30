@@ -1,0 +1,43 @@
+/* ThreatVision RTL Overrides (applied when <html dir="rtl">) */
+[dir="rtl"] .tv-sidebar {
+  left: auto;
+  right: 0;
+  border-right: none;
+  border-left: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+[dir="rtl"] .tv-main {
+  margin-left: 0;
+  margin-right: var(--tv-sidebar-width);
+}
+
+[dir="rtl"] .tv-nav-badge {
+  margin-left: 0;
+  margin-right: auto;
+}
+
+[dir="rtl"] .tv-table th {
+  text-align: right;
+}
+
+[dir="rtl"] .tv-toast-wrap {
+  right: auto;
+  left: 20px;
+}
+
+[dir="rtl"] .tv-toast {
+  border-left: none;
+  border-right: 4px solid var(--tv-accent);
+}
+
+@media (max-width: 960px) {
+  [dir="rtl"] .tv-sidebar {
+    transform: translateX(100%);
+  }
+  [dir="rtl"] .tv-sidebar.open {
+    transform: translateX(0);
+  }
+  [dir="rtl"] .tv-main {
+    margin-right: 0;
+  }
+}

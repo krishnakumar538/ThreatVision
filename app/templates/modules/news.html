@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Cyber News{% endblock %}
+{% block page_title %}{{ i18n.get('nav_news', 'Cyber News') }}{% endblock %}
+{% block content %}
+<div class="tv-toolbar">
+  <input id="news-q" class="tv-input" type="search" placeholder="Search headlines, summaries, sources...">
+  <select id="news-cat" class="tv-select">
+    <option value="all">All categories</option>
+    <option value="vulnerability">Vulnerability</option>
+    <option value="malware">Malware</option>
+    <option value="breach">Breach</option>
+    <option value="phishing">Phishing</option>
+    <option value="general">General</option>
+  </select>
+  <select id="news-sev" class="tv-select">
+    <option value="all">All severities</option>
+    <option value="critical">Critical</option>
+    <option value="high">High</option>
+    <option value="medium">Medium</option>
+    <option value="low">Low</option>
+    <option value="info">Info</option>
+  </select>
+  <select id="news-src" class="tv-select"><option value="all">All sources</option></select>
+  <button id="news-search-btn" class="tv-btn tv-btn-primary tv-btn-sm" type="button">Filter</button>
+  <div class="tv-spacer"></div>
+  <span id="news-updated" class="tv-muted">—</span>
+  <button id="news-refresh-btn" class="tv-btn tv-btn-sm" type="button">↻ Sync RSS</button>
+</div>
+<div id="news-list" class="tv-stack"></div>
+<div id="news-pager" class="tv-pagination"></div>
+{% endblock %}
+{% block scripts %}
+<script type="module" src="{{ url_for('static', filename='js/news.js') }}"></script>
+{% endblock %}

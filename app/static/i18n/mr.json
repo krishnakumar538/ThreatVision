@@ -1,0 +1,21 @@
+{
+  "tagline_short": "संरक्षणात्मक गुप्तचर माहिती",
+  "nav_section_intel": "गुप्तचर माहिती",
+  "nav_section_ops": "विश्लेषण आणि कार्यक्षेत्र",
+  "nav_section_account": "खाते",
+  "nav_overview": "आढावा",
+  "nav_map": "जागतिक धोका नकाशा",
+  "nav_news": "सायबर बातम्या",
+  "nav_malware": "मालवेअर माहिती",
+  "nav_breaches": "डेटा भंग",
+  "nav_cves": "CVE आणि सल्ले",
+  "nav_actors": "धोका गट",
+  "nav_phishing": "फिशिंग माहिती",
+  "nav_analytics": "विश्लेषण",
+  "nav_ai": "AI सहाय्यक",
+  "nav_notifications": "सूचना",
+  "nav_reports": "जतन केलेले अहवाल",
+  "nav_settings": "सेटिंग्ज",
+  "nav_profile": "प्रोफाइल",
+  "btn_logout": "साइन आउट"
+}

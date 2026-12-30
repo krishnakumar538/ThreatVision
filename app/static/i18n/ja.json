@@ -1,0 +1,21 @@
+{
+  "tagline_short": "防御的脅威インテリジェンス",
+  "nav_section_intel": "インテリジェンス",
+  "nav_section_ops": "分析・ワークスペース",
+  "nav_section_account": "アカウント",
+  "nav_overview": "概要",
+  "nav_map": "グローバル脅威マップ",
+  "nav_news": "サイバーニュース",
+  "nav_malware": "マルウェア情報",
+  "nav_breaches": "データ漏洩",
+  "nav_cves": "CVE・アドバイザリ",
+  "nav_actors": "脅威アクター",
+  "nav_phishing": "フィッシング情報",
+  "nav_analytics": "分析",
+  "nav_ai": "AI アシスタント",
+  "nav_notifications": "通知",
+  "nav_reports": "保存済みレポート",
+  "nav_settings": "設定",
+  "nav_profile": "プロフィール",
+  "btn_logout": "ログアウト"
+}

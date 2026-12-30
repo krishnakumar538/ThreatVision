@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}CVE & Advisories{% endblock %}
+{% block page_title %}{{ i18n.get('nav_cves', 'CVE & Advisories') }}{% endblock %}
+{% block content %}
+<div class="tv-tabs">
+  <button class="tv-tab active" data-tab="cves" type="button">CVE Database (NVD / CVE.org / KEV)</button>
+  <button class="tv-tab" data-tab="advisories" type="button">Security Advisories (CISA / CERT-In)</button>
+</div>
+
+<div id="tab-cves">
+  <div class="tv-toolbar">
+    <input id="cve-q" class="tv-input" type="search" placeholder="Search CVE-YYYY-NNNN or keyword...">
+    <select id="cve-sev" class="tv-select">
+      <option value="all">All severities</option>
+      <option value="critical">Critical</option>
+      <option value="high">High</option>
+      <option value="medium">Medium</option>
+      <option value="low">Low</option>
+    </select>
+    <label class="tv-row tv-muted" style="font-size:12.5px">
+      <input id="cve-kev" type="checkbox"> CISA KEV only
+    </label>
+    <button id="cve-search-btn" class="tv-btn tv-btn-primary tv-btn-sm" type="button">Filter</button>
+    <div class="tv-spacer"></div>
+    <button id="cve-refresh-btn" class="tv-btn tv-btn-sm" type="button">↻ Sync NVD &amp; KEV</button>
+  </div>
+  <div class="tv-card"><div id="cve-table" class="tv-table-wrap"></div></div>
+  <div id="cve-pager" class="tv-pagination"></div>
+</div>
+
+<div id="tab-advisories" hidden>
+  <div class="tv-toolbar">
+    <input id="adv-q" class="tv-input" type="search" placeholder="Search advisory ID or title...">
+    <select id="adv-src" class="tv-select">
+      <option value="all">All issuers</option>
+      <option value="CISA">CISA</option>
+      <option value="CERT-In">CERT-In</option>
+    </select>
+    <button id="adv-search-btn" class="tv-btn tv-btn-primary tv-btn-sm" type="button">Filter</button>
+  </div>
+  <div id="adv-list" class="tv-stack"></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script type="module" src="{{ url_for('static', filename='js/cves.js') }}"></script>
+{% endblock %}

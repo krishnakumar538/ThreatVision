@@ -1,0 +1,21 @@
+{
+  "tagline_short": "రక్షణాత్మక గూఢచార వేదిక",
+  "nav_section_intel": "గూఢచార సమాచారం",
+  "nav_section_ops": "విశ్లేషణ & వర్క్‌స్పేస్",
+  "nav_section_account": "ఖాతా",
+  "nav_overview": "సమీక్ష",
+  "nav_map": "గ్లోబల్ ముప్పు మ్యాప్",
+  "nav_news": "సైబర్ వార్తలు",
+  "nav_malware": "మాల్వేర్ సమాచారం",
+  "nav_breaches": "డేటా ఉల్లంఘనలు",
+  "nav_cves": "CVE & సలహాలు",
+  "nav_actors": "ముప్పు సమూహాలు",
+  "nav_phishing": "ఫిషింగ్ సమాచారం",
+  "nav_analytics": "విశ్లేషణలు",
+  "nav_ai": "AI సహాయకుడు",
+  "nav_notifications": "నోటిఫికేషన్‌లు",
+  "nav_reports": "సేవ్ చేసిన నివేదికలు",
+  "nav_settings": "సెట్టింగ్‌లు",
+  "nav_profile": "ప్రొఫైల్",
+  "btn_logout": "సైన్ అవుట్"
+}

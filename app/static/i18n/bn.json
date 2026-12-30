@@ -1,0 +1,21 @@
+{
+  "tagline_short": "প্রতিরক্ষামূলক গোয়েন্দা তথ্য",
+  "nav_section_intel": "গোয়েন্দা তথ্য",
+  "nav_section_ops": "বিশ্লেষণ ও কর্মক্ষেত্র",
+  "nav_section_account": "অ্যাকাউন্ট",
+  "nav_overview": "সংক্ষিপ্তসার",
+  "nav_map": "বৈশ্বিক হুমকি মানচিত্র",
+  "nav_news": "সাইবার সংবাদ",
+  "nav_malware": "ম্যালওয়্যার তথ্য",
+  "nav_breaches": "ডেটা লঙ্ঘন",
+  "nav_cves": "CVE ও পরামর্শ",
+  "nav_actors": "হুমকি গোষ্ঠী",
+  "nav_phishing": "ফিশিং তথ্য",
+  "nav_analytics": "বিশ্লেষণ",
+  "nav_ai": "AI সহায়ক",
+  "nav_notifications": "বিজ্ঞপ্তি",
+  "nav_reports": "সংরক্ষিত প্রতিবেদন",
+  "nav_settings": "সেটিংস",
+  "nav_profile": "প্রোফাইল",
+  "btn_logout": "সাইন আউট"
+}

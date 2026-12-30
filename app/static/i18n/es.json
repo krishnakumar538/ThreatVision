@@ -1,0 +1,21 @@
+{
+  "tagline_short": "Inteligencia defensiva",
+  "nav_section_intel": "Inteligencia",
+  "nav_section_ops": "Análisis y espacio",
+  "nav_section_account": "Cuenta",
+  "nav_overview": "Resumen",
+  "nav_map": "Mapa global de amenazas",
+  "nav_news": "Noticias de ciberseguridad",
+  "nav_malware": "Inteligencia de malware",
+  "nav_breaches": "Brechas de datos",
+  "nav_cves": "CVE y avisos",
+  "nav_actors": "Actores de amenaza",
+  "nav_phishing": "Inteligencia de phishing",
+  "nav_analytics": "Analítica",
+  "nav_ai": "Asistente de IA",
+  "nav_notifications": "Notificaciones",
+  "nav_reports": "Informes guardados",
+  "nav_settings": "Configuración",
+  "nav_profile": "Perfil",
+  "btn_logout": "Cerrar sesión"
+}

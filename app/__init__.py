@@ -1,0 +1,206 @@
+"""ThreatVision Flask Application Factory."""
+from __future__ import annotations
+
+import logging
+from pathlib import Path
+
+from flask import Flask, g, jsonify, redirect, render_template, request, session, url_for
+from flask_login import current_user
+from flask_socketio import join_room
+from flask_wtf.csrf import CSRFError, generate_csrf
+
+from app.auth.oauth import init_oauth
+from app.auth.sessions import enforce_session_validity
+from app.extensions import csrf, db, limiter, login_manager, mail, migrate, socketio
+from app.i18n.loader import (
+    get_translations,
+    is_rtl,
+    resolve_request_language,
+    supported_languages_list,
+)
+from app.security.headers import apply_security_headers
+from app.services.scheduler import init_scheduler
+from config import get_config
+
+
+def create_app(config_name: str | None = None) -> Flask:
+    cfg = get_config(config_name)
+    if hasattr(cfg, "validate"):
+        cfg.validate()
+
+    app = Flask(
+        __name__,
+        template_folder="templates",
+        static_folder="static",
+    )
+    app.config.from_object(cfg)
+
+    # Ensure instance & upload directories exist (outside static web root)
+    Path(app.instance_path).mkdir(parents=True, exist_ok=True)
+    Path(app.config["UPLOAD_DIR"]).mkdir(parents=True, exist_ok=True)
+
+    # Logging
+    logging.basicConfig(
+        level=getattr(logging, str(app.config.get("LOG_LEVEL", "INFO")).upper(), logging.INFO),
+        format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+    )
+
+    # Bind extensions
+    db.init_app(app)
+    migrate.init_app(app, db)
+    login_manager.init_app(app)
+    csrf.init_app(app)
+    limiter.init_app(app)
+    mail.init_app(app)
+    socketio.init_app(
+        app,
+        async_mode=app.config.get("SOCKETIO_ASYNC_MODE", "threading"),
+        message_queue=app.config.get("SOCKETIO_MESSAGE_QUEUE"),
+        cors_allowed_origins=[app.config["APP_BASE_URL"]] if app.config.get("APP_ENV") == "production" else "*",
+    )
+    init_oauth(app)
+
+    # Import models so SQLAlchemy & Alembic discover all tables
+    from app import models  # noqa: F401
+    from app.models.user import User
+
+    login_manager.login_view = "auth.login"
+    login_manager.login_message_category = "info"
+
+    @login_manager.user_loader
+    def load_user(user_id: str):
+        try:
+            u = db.session.get(User, int(user_id))
+        except (TypeError, ValueError):
+            return None
+        if u and u.is_active:
+            return u
+        return None
+
+    @login_manager.unauthorized_handler
+    def unauthorized():
+        if request.path.startswith("/api/"):
+            return jsonify({"error": "Authentication required."}), 401
+        return redirect(url_for("auth.login", next=request.path))
+
+    # Enforce server-side session timeouts & revocation before requests
+    @app.before_request
+    def _check_session():
+        if request.endpoint and request.endpoint.startswith("static"):
+            return None
+        enforce_session_validity()
+        return None
+
+    # Security headers & CSP on every response
+    @app.after_request
+    def _add_headers(response):
+        return apply_security_headers(app, response)
+
+    # Jinja2 template context helpers (i18n, RTL, theme, CSRF token)
+    @app.context_processor
+    def _inject_globals():
+        lang = resolve_request_language()
+        theme = "light"
+        if getattr(current_user, "is_authenticated", False) and getattr(current_user, "preferences", None):
+            theme = current_user.preferences.theme or "light"
+        if "csrf_token" not in session:
+            g.pop("csrf_token", None)
+        return {
+            "app_name": app.config["APP_NAME"],
+            "app_full_name": app.config["APP_FULL_NAME"],
+            "current_lang": lang,
+            "is_rtl": is_rtl(lang),
+            "current_theme": theme,
+            "languages": supported_languages_list(),
+            "i18n": get_translations(lang),
+            "csrf_token_value": generate_csrf(),
+        }
+
+    # Register all 15 blueprints (13 modules + profile + auth)
+    from app.blueprints.actors import bp as actors_bp
+    from app.blueprints.ai import bp as ai_bp
+    from app.blueprints.analytics import bp as analytics_bp
+    from app.blueprints.auth import bp as auth_bp
+    from app.blueprints.breaches import bp as breaches_bp
+    from app.blueprints.cves import bp as cves_bp
+    from app.blueprints.malware import bp as malware_bp
+    from app.blueprints.map import bp as map_bp
+    from app.blueprints.news import bp as news_bp
+    from app.blueprints.notifications import bp as notifications_bp
+    from app.blueprints.overview import bp as overview_bp
+    from app.blueprints.phishing import bp as phishing_bp
+    from app.blueprints.profile import bp as profile_bp
+    from app.blueprints.reports import bp as reports_bp
+    from app.blueprints.settings import bp as settings_bp
+
+    for blueprint in (
+        auth_bp,
+        overview_bp,
+        map_bp,
+        news_bp,
+        malware_bp,
+        breaches_bp,
+        cves_bp,
+        actors_bp,
+        phishing_bp,
+        analytics_bp,
+        ai_bp,
+        notifications_bp,
+        reports_bp,
+        settings_bp,
+        profile_bp,
+    ):
+        app.register_blueprint(blueprint)
+
+    # Error handlers
+    @app.errorhandler(CSRFError)
+    def handle_csrf_error(err):
+        if request.path.startswith("/api/"):
+            return jsonify({"error": f"CSRF validation failed: {err.description}"}), 400
+        return render_template("errors/error.html", code=400, message="Security token expired. Please refresh and try again."), 400
+
+    @app.errorhandler(404)
+    def handle_404(_err):
+        if request.path.startswith("/api/"):
+            return jsonify({"error": "Endpoint or resource not found."}), 404
+        return render_template("errors/error.html", code=404, message="The requested page could not be found."), 404
+
+    @app.errorhandler(429)
+    def handle_429(_err):
+        if request.path.startswith("/api/"):
+            return jsonify({"error": "Rate limit exceeded. Please wait before retrying."}), 429
+        return render_template("errors/error.html", code=429, message="Too many requests. Please slow down."), 429
+
+    @app.errorhandler(500)
+    def handle_500(_err):
+        db.session.rollback()
+        if request.path.startswith("/api/"):
+            return jsonify({"error": "An internal server error occurred."}), 500
+        return render_template("errors/error.html", code=500, message="Something went wrong on our end."), 500
+
+    # Health endpoint
+    @app.route("/health")
+    def health():
+        return jsonify({"status": "ok", "app": "ThreatVision", "env": app.config["APP_ENV"]})
+
+    # Socket.IO user-scoped room join
+    @socketio.on("connect")
+    def _socket_connect():
+        if getattr(current_user, "is_authenticated", False):
+            join_room(f"user:{current_user.id}")
+
+    # Create tables in SQLite dev / testing automatically (PostgreSQL uses Alembic migrations)
+    with app.app_context():
+        if app.config["SQLALCHEMY_DATABASE_URI"].startswith("sqlite"):
+            from sqlalchemy import event
+
+            @event.listens_for(db.engine, "connect")
+            def _enable_sqlite_fk(dbapi_conn, _conn_record):
+                cursor = dbapi_conn.cursor()
+                cursor.execute("PRAGMA foreign_keys=ON")
+                cursor.close()
+
+            db.create_all()
+
+    init_scheduler(app)
+    return app

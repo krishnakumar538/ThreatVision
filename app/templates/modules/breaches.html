@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Data Breaches{% endblock %}
+{% block page_title %}{{ i18n.get('nav_breaches', 'Data Breaches') }}{% endblock %}
+{% block content %}
+<div class="tv-demo-banner">
+  <strong>Privacy commitment:</strong> Public breach disclosures show affected <em>data categories only</em>. ThreatVision never collects, stores, or displays stolen personal data.
+</div>
+<div class="tv-toolbar">
+  <input id="br-q" class="tv-input" type="search" placeholder="Search organization or disclosure...">
+  <select id="br-sector" class="tv-select">
+    <option value="all">All sectors</option>
+    <option value="Healthcare">Healthcare</option>
+    <option value="Financial Services">Financial Services</option>
+    <option value="Technology">Technology</option>
+    <option value="Government">Government</option>
+    <option value="Retail">Retail</option>
+    <option value="Education">Education</option>
+  </select>
+  <select id="br-sev" class="tv-select">
+    <option value="all">All severities</option>
+    <option value="critical">Critical</option>
+    <option value="high">High</option>
+    <option value="medium">Medium</option>
+    <option value="low">Low</option>
+  </select>
+  <button id="br-search-btn" class="tv-btn tv-btn-primary tv-btn-sm" type="button">Filter</button>
+</div>
+<div id="br-list" class="tv-stack"></div>
+<div id="br-pager" class="tv-pagination"></div>
+{% endblock %}
+{% block scripts %}
+<script type="module" src="{{ url_for('static', filename='js/breaches.js') }}"></script>
+{% endblock %}

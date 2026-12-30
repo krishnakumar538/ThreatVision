@@ -1,0 +1,21 @@
+{
+  "tagline_short": "防御性威胁情报",
+  "nav_section_intel": "情报中心",
+  "nav_section_ops": "分析与工作台",
+  "nav_section_account": "账户",
+  "nav_overview": "总览",
+  "nav_map": "全球威胁地图",
+  "nav_news": "网络安全新闻",
+  "nav_malware": "恶意软件情报",
+  "nav_breaches": "数据泄露报告",
+  "nav_cves": "CVE 与安全公告",
+  "nav_actors": "威胁组织",
+  "nav_phishing": "钓鱼情报",
+  "nav_analytics": "统计分析",
+  "nav_ai": "AI 助手",
+  "nav_notifications": "通知中心",
+  "nav_reports": "已保存报告",
+  "nav_settings": "设置",
+  "nav_profile": "个人资料",
+  "btn_logout": "退出登录"
+}

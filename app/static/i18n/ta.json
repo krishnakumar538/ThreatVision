@@ -1,0 +1,21 @@
+{
+  "tagline_short": "தற்காப்பு நுண்ணறிவு",
+  "nav_section_intel": "நுண்ணறிவு",
+  "nav_section_ops": "பகுப்பாய்வு மற்றும் பணியிடம்",
+  "nav_section_account": "கணக்கு",
+  "nav_overview": "கண்ணோட்டம்",
+  "nav_map": "உலகளாவிய அச்சுறுத்தல் வரைபடம்",
+  "nav_news": "சைபர் செய்திகள்",
+  "nav_malware": "தீம்பொருள் நுண்ணறிவு",
+  "nav_breaches": "தரவு மீறல்கள்",
+  "nav_cves": "CVE & ஆலோசனைகள்",
+  "nav_actors": "அச்சுறுத்தல் குழுக்கள்",
+  "nav_phishing": "ஃபிஷிங் நுண்ணறிவு",
+  "nav_analytics": "பகுப்பாய்வு",
+  "nav_ai": "AI உதவியாளர்",
+  "nav_notifications": "அறிவிப்புகள்",
+  "nav_reports": "சேமித்த அறிக்கைகள்",
+  "nav_settings": "அமைப்புகள்",
+  "nav_profile": "சுயவிவரம்",
+  "btn_logout": "வெளியேறு"
+}

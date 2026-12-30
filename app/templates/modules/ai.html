@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}AI Assistant{% endblock %}
+{% block page_title %}{{ i18n.get('nav_ai', 'AI Intelligence Assistant') }}{% endblock %}
+{% block content %}
+<div class="tv-tabs">
+  <button class="tv-tab active" data-tab="chat" type="button">Central AI Assistant (RAG)</button>
+  <button class="tv-tab" data-tab="report" type="button">AI Threat Report Analysis</button>
+</div>
+
+<div id="tab-chat" class="tv-chat-layout">
+  <div class="tv-card tv-stack">
+    <button id="ai-new-btn" class="tv-btn tv-btn-primary" type="button">+ New Conversation</button>
+    <button id="ai-delete-all-btn" class="tv-btn tv-btn-sm" type="button">Delete All History</button>
+    <div class="tv-muted" style="font-size:11.5px" id="ai-mode-label">Mode: loading…</div>
+    <div class="tv-muted" style="font-size:11.5px" id="ai-rag-count">RAG index: — docs</div>
+    <button id="ai-reindex-btn" class="tv-btn tv-btn-sm" type="button" hidden>↻ Index Verified Feeds</button>
+    <div id="ai-conv-list" class="tv-stack" style="gap:6px;max-height:380px;overflow-y:auto"></div>
+  </div>
+
+  <div class="tv-card tv-stack" style="display:flex;flex-direction:column">
+    <div class="tv-row" style="justify-content:space-between">
+      <div class="tv-row">
+        <select id="ai-module-ctx" class="tv-select" style="width:auto">
+          <option value="ai">Context: General</option>
+          <option value="cves">Context: CVEs</option>
+          <option value="malware">Context: Malware</option>
+          <option value="breaches">Context: Breaches</option>
+          <option value="phishing">Context: Phishing</option>
+          <option value="analytics">Context: Analytics</option>
+        </select>
+        <select id="ai-lang" class="tv-select" style="width:auto">
+          <option value="">Auto-detect language</option>
+          {% for lang in languages %}
+            <option value="{{ lang.code }}">{{ lang.native }} ({{ lang.name }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="tv-row">
+        <button id="ai-copy-btn" class="tv-btn tv-btn-sm" type="button">Copy last response</button>
+        <button id="ai-clear-btn" class="tv-btn tv-btn-sm" type="button">Clear view</button>
+      </div>
+    </div>
+
+    <div id="ai-messages" class="tv-chat-messages">
+      <div class="tv-empty">
+        <p style="margin:0 0 12px">Ask a defensive cybersecurity question. Answers separate <strong>Sourced facts</strong> (with numbered citations) from <strong>AI explanation</strong>. Demo records are excluded from factual answers.</p>
+        <div class="tv-row" style="justify-content:center;gap:6px">
+          <button type="button" class="tv-btn tv-btn-sm" data-prompt="Summarize our dashboard statistics">Dashboard stats</button>
+          <button type="button" class="tv-btn tv-btn-sm" data-prompt="How do we defend against ransomware?">Ransomware defense</button>
+          <button type="button" class="tv-btn tv-btn-sm" data-prompt="How to identify phishing emails and URLs?">Phishing checks</button>
+          <button type="button" class="tv-btn tv-btn-sm" data-prompt="Explain CVSS severity scoring and CISA KEV">CVSS &amp; KEV</button>
+        </div>
+      </div>
+    </div>
+
+    <form id="ai-chat-form" class="tv-row" style="flex-wrap:nowrap">
+      <input id="ai-input" class="tv-input" type="text" required maxlength="4000" placeholder="Ask about a CVE, threat advisory, ransomware defense, or dashboard stats...">
+      <button id="ai-send-btn" class="tv-btn tv-btn-ai" type="submit">Send</button>
+    </form>
+  </div>
+</div>
+
+<div id="tab-report" hidden>
+  <div class="tv-card">
+    <div class="tv-card-header"><h2 class="tv-card-title">Import Threat Report (PDF, DOCX, TXT, HTML)</h2></div>
+    <p class="tv-muted" style="margin-top:0">Detectable personal data (emails, phones, national IDs) is redacted before analysis. Extracted IPs/domains are defanged for defensive blocking and never resolved or contacted.</p>
+    <form id="ai-report-form" class="tv-stack">
+      <div class="tv-field">
+        <label class="tv-label" for="ai-report-file">Upload file (optional, max 5 MB)</label>
+        <input id="ai-report-file" class="tv-input" type="file" accept=".pdf,.docx,.txt,.html,.htm">
+      </div>
+      <div class="tv-field">
+        <label class="tv-label" for="ai-report-text">Or paste report text</label>
+        <textarea id="ai-report-text" class="tv-textarea" placeholder="Paste advisory or incident report text here..."></textarea>
+      </div>
+      <button id="ai-report-btn" type="submit" class="tv-btn tv-btn-ai" style="align-self:flex-start">Analyze Report Defensively</button>
+    </form>
+    <div id="ai-report-result" style="margin-top:16px"></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script type="module" src="{{ url_for('static', filename='js/ai.js') }}"></script>
+{% endblock %}

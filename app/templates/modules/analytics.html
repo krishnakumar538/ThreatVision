@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Analytics{% endblock %}
+{% block page_title %}{{ i18n.get('nav_analytics', 'Analytics') }}{% endblock %}
+{% block content %}
+<div class="tv-toolbar">
+  <select id="an-days" class="tv-select">
+    <option value="7">Last 7 days</option>
+    <option value="30" selected>Last 30 days</option>
+    <option value="90">Last 90 days</option>
+    <option value="365">Last 12 months</option>
+    <option value="0">All time</option>
+  </select>
+  <label class="tv-row tv-muted" style="font-size:12.5px">
+    <input id="an-demo" type="checkbox" checked> Include demo records
+  </label>
+  <div class="tv-spacer"></div>
+  <button id="an-export-csv" class="tv-btn tv-btn-sm" type="button">⬇ Export CSV</button>
+  <button id="an-export-pdf" class="tv-btn tv-btn-primary tv-btn-sm" type="button">⬇ Export PDF Summary</button>
+</div>
+
+<div class="tv-grid tv-grid-2" style="margin-bottom:16px">
+  <div class="tv-card">
+    <div class="tv-card-header"><h2 class="tv-card-title">Monthly Intelligence Volume</h2></div>
+    <div class="tv-chart-wrap"><canvas id="an-monthly-chart"></canvas></div>
+  </div>
+  <div class="tv-card">
+    <div class="tv-card-header"><h2 class="tv-card-title">CVE &amp; Advisory Severity Distribution</h2></div>
+    <div class="tv-chart-wrap"><canvas id="an-sev-chart"></canvas></div>
+  </div>
+  <div class="tv-card">
+    <div class="tv-card-header"><h2 class="tv-card-title">Malware Categories</h2></div>
+    <div class="tv-chart-wrap"><canvas id="an-mal-chart"></canvas></div>
+  </div>
+  <div class="tv-card">
+    <div class="tv-card-header"><h2 class="tv-card-title">Country Distribution (Verified Locations)</h2></div>
+    <div class="tv-chart-wrap"><canvas id="an-country-chart"></canvas></div>
+  </div>
+</div>
+
+<div class="tv-card">
+  <div class="tv-card-header"><h2 class="tv-card-title">Baseline Anomaly Checks (Trailing 30-Day Z-Score)</h2></div>
+  <div id="an-anomalies" class="tv-stack"></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
+<script type="module" src="{{ url_for('static', filename='js/analytics.js') }}"></script>
+{% endblock %}

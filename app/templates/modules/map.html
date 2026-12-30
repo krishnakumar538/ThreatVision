@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Global Threat Map{% endblock %}
+{% block page_title %}{{ i18n.get('nav_map', 'Global Threat Map') }}{% endblock %}
+{% block content %}
+<div class="tv-toolbar">
+  <select id="map-category" class="tv-select">
+    <option value="all">All categories</option>
+    <option value="advisory">Advisories</option>
+    <option value="breach">Data Breaches</option>
+    <option value="news">Cyber News</option>
+    <option value="malware">Malware</option>
+    <option value="actor">Threat Actors</option>
+  </select>
+  <select id="map-severity" class="tv-select">
+    <option value="all">All severities</option>
+    <option value="critical">Critical</option>
+    <option value="high">High</option>
+    <option value="medium">Medium</option>
+    <option value="low">Low</option>
+    <option value="info">Info</option>
+  </select>
+  <label class="tv-row tv-muted" style="font-size:12.5px">
+    Timeline: <input id="map-days" type="range" min="7" max="730" value="365" step="7" style="width:130px">
+    <span id="map-days-label">365d</span>
+  </label>
+  <div class="tv-spacer"></div>
+  <button id="map-mode-toggle" class="tv-btn tv-btn-sm" type="button">Flat World Map</button>
+  <button id="map-view-toggle" class="tv-btn tv-btn-sm" type="button">List View</button>
+</div>
+
+<div class="tv-grid tv-grid-3" style="margin-bottom:16px" id="map-stats">
+  <div class="tv-card"><div class="tv-kpi"><span class="tv-kpi-label">Countries Reported</span><span class="tv-kpi-value" id="map-stat-countries">0</span></div></div>
+  <div class="tv-card"><div class="tv-kpi"><span class="tv-kpi-label">Location-Backed Records</span><span class="tv-kpi-value" id="map-stat-incidents">0</span></div></div>
+  <div class="tv-card"><div class="tv-kpi"><span class="tv-kpi-label">Last Updated</span><span class="tv-kpi-foot" id="map-stat-updated" style="font-size:14px;font-weight:600">—</span></div></div>
+</div>
+
+<div id="map-globe-panel" class="tv-grid tv-grid-2-1">
+  <div class="tv-card" style="padding:10px">
+    <div id="map-globe" class="tv-globe-box">
+      <div class="tv-globe-overlay">Drag to rotate · Scroll to zoom · Click a marker or country in the panel</div>
+    </div>
+  </div>
+  <div class="tv-card">
+    <div class="tv-card-header"><h2 class="tv-card-title" id="map-detail-title">Country Details</h2></div>
+    <div id="map-detail-body" class="tv-stack">
+      <p class="tv-muted">Select a country marker or choose one below to inspect verified source records. Locations are shown only when explicitly provided by a source.</p>
+    </div>
+  </div>
+</div>
+
+<div id="map-list-panel" class="tv-card" hidden>
+  <div class="tv-card-header"><h2 class="tv-card-title">Location-Backed Records List</h2></div>
+  <div id="map-list-body" class="tv-table-wrap"></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js" defer></script>
+<script type="module" src="{{ url_for('static', filename='js/map.js') }}"></script>
+{% endblock %}
