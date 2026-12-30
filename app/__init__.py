@@ -200,16 +200,39 @@ def create_app(config_name: str | None = None) -> Flask:
         return render_template("errors/error.html", code=429, message="Too many requests. Please slow down."), 429
 
     @app.errorhandler(500)
-    def handle_500(_err):
+    def handle_500(err):
+        app.logger.exception("Unhandled 500 error on %s %s: %s", request.method, request.path, err)
         db.session.rollback()
         if request.path.startswith("/api/"):
             return jsonify({"error": "An internal server error occurred."}), 500
         return render_template("errors/error.html", code=500, message="Something went wrong on our end."), 500
 
-    # Health endpoint
+    # Health endpoint (reports DB connectivity safely without exposing secrets)
     @app.route("/health")
     def health():
-        return jsonify({"status": "ok", "app": "ThreatVision", "env": app.config["APP_ENV"]})
+        from sqlalchemy import inspect, text
+
+        db_uri = app.config["SQLALCHEMY_DATABASE_URI"]
+        dialect = "sqlite" if db_uri.startswith("sqlite") else "postgresql"
+        db_ok = False
+        tables_ready = False
+        db_err = None
+        try:
+            db.session.execute(text("SELECT 1"))
+            db_ok = True
+            tables_ready = "users" in inspect(db.engine).get_table_names()
+        except Exception as exc:
+            db_err = type(exc).__name__
+            app.logger.warning("Health DB check failed: %s", exc)
+        return jsonify({
+            "status": "ok" if (db_ok and tables_ready) else "degraded",
+            "app": "ThreatVision",
+            "env": app.config["APP_ENV"],
+            "db_dialect": dialect,
+            "db_ok": db_ok,
+            "tables_ready": tables_ready,
+            "db_error": db_err,
+        })
 
     # Socket.IO user-scoped room join
     @socketio.on("connect")
@@ -217,7 +240,7 @@ def create_app(config_name: str | None = None) -> Flask:
         if getattr(current_user, "is_authenticated", False):
             join_room(f"user:{current_user.id}")
 
-    # Create tables in SQLite dev / testing / Vercel ephemeral fallback automatically
+    # Ensure database schema exists in SQLite dev/testing/Vercel fallback AND fresh serverless Postgres
     with app.app_context():
         db_uri = app.config["SQLALCHEMY_DATABASE_URI"]
         if db_uri.startswith("sqlite"):
@@ -231,6 +254,15 @@ def create_app(config_name: str | None = None) -> Flask:
                 cursor.close()
 
             db.create_all()
+        elif is_vercel or os.getenv("AUTO_CREATE_TABLES", "").lower() == "true":
+            try:
+                from sqlalchemy import inspect
+
+                if "users" not in inspect(db.engine).get_table_names():
+                    db.create_all()
+                    app.logger.info("Initialized missing tables on serverless database.")
+            except Exception as exc:
+                app.logger.warning("Serverless DB schema check skipped: %s", type(exc).__name__)
 
     if not is_vercel:
         init_scheduler(app)

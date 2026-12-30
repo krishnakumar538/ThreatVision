@@ -223,6 +223,16 @@ def _vercel_secret_key() -> str:
     return hashlib.sha256(f"threatvision-csrf:{seed}".encode("utf-8")).hexdigest()
 
 
+def _engine_options_for_uri(uri: str) -> dict:
+    if uri.startswith("sqlite"):
+        return {}
+    opts: dict = {"pool_pre_ping": True}
+    # Supabase / PgBouncer transaction pooler (port 6543) requires disabling prepared statements in psycopg3
+    if "psycopg" in uri and ":6543" in uri:
+        opts["connect_args"] = {"prepare_threshold": None}
+    return opts
+
+
 class VercelConfig(BaseConfig):
     """Serverless-safe config for Vercel (read-only filesystem except /tmp, no background scheduler)."""
 
@@ -239,7 +249,7 @@ class VercelConfig(BaseConfig):
     SOCKETIO_ASYNC_MODE = "threading"
     UPLOAD_DIR = _vercel_upload_dir()
     SQLALCHEMY_DATABASE_URI = _vercel_db_uri()
-    SQLALCHEMY_ENGINE_OPTIONS = {} if SQLALCHEMY_DATABASE_URI.startswith("sqlite") else {"pool_pre_ping": True}
+    SQLALCHEMY_ENGINE_OPTIONS = _engine_options_for_uri(SQLALCHEMY_DATABASE_URI)
 
 
 class TestingConfig(BaseConfig):
