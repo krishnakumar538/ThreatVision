@@ -12,7 +12,12 @@ from app.security.validators import safe_int, validate_pagination
 from app.services.countries import COUNTRY_CENTROIDS
 from app.services.i18n_translate import translate_items
 from app.services.intel.bootstrap import auto_sync_if_stale, ensure_default_sources
-from app.services.intel.country_news import resolve_country, sync_all_countries_news, sync_news_for_country
+from app.services.intel.country_news import (
+    load_verified_india_archive,
+    resolve_country,
+    sync_all_countries_news,
+    sync_news_for_country,
+)
 from app.services.intel.feeds import sync_rss_news_sources
 
 bp = Blueprint("news", __name__)
@@ -57,9 +62,12 @@ def api_list():
         if matched_code:
             cond = cond | (CyberNews.country_code == matched_code)
 
-        # If DB has fewer than 3 real articles for this country, fetch real latest + previous news automatically
-        if (not current_app.config.get("TESTING")) and query.filter(cond).count() < 3:
-            sync_news_for_country(matched_code or matched_name, max_items=8, timeout=4.5, max_retries=1)
+        # If DB has fewer than 3 real articles for this country, load verified archive (India) & fetch live news
+        if not current_app.config.get("TESTING"):
+            if matched_code == "IN" and query.filter(cond).count() < 3:
+                load_verified_india_archive()
+            if query.filter(cond).count() < 3:
+                sync_news_for_country(matched_code or matched_name, max_items=8, timeout=4.5, max_retries=1)
 
         query = query.filter(cond)
     if category and category != "all":

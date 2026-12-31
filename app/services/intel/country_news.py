@@ -8,9 +8,11 @@ Safety & truthfulness rules:
 """
 from __future__ import annotations
 
+import json
 import os
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
+from pathlib import Path
 from typing import Any
 from urllib.parse import quote_plus
 
@@ -165,6 +167,58 @@ def sync_news_for_country(
         except RuntimeError:
             pass
         return {"status": "error", "country_code": code, "country_name": name, "inserted": 0, "error": type(exc).__name__}
+
+
+def load_verified_india_archive() -> int:
+    """Seed verified India cyberattack articles from bundled real-RSS snapshot (idempotent, deduplicated)."""
+    archive_path = Path(__file__).resolve().parent.parent.parent / "static" / "data" / "verified_india_news.json"
+    if not archive_path.is_file():
+        return 0
+    try:
+        items = json.loads(archive_path.read_text(encoding="utf-8"))
+    except Exception:
+        return 0
+    inserted = 0
+    for it in items:
+        title = sanitize_plain_text(it.get("title") or "")[:295]
+        link = str(it.get("url") or "").strip()
+        if not title or not is_safe_http_url(link):
+            continue
+        norm_u = normalize_url(link)[:595]
+        t_hash = title_hash(title)
+        if CyberNews.query.filter(
+            (CyberNews.normalized_url == norm_u) | (CyberNews.title_hash == t_hash) | (CyberNews.url == link)
+        ).first():
+            continue
+        pub_raw = it.get("published_at")
+        pub_dt = None
+        if pub_raw:
+            try:
+                pub_dt = datetime.fromisoformat(str(pub_raw).replace("Z", "+00:00"))
+            except ValueError:
+                pub_dt = utcnow()
+        db.session.add(
+            CyberNews(
+                title=title,
+                title_hash=t_hash,
+                url=link,
+                normalized_url=norm_u,
+                summary=sanitize_plain_text(it.get("summary") or "")[:1000],
+                category=str(it.get("category") or "general")[:50],
+                severity=str(it.get("severity") or "high")[:20],
+                source_name=sanitize_plain_text(it.get("source_name") or "News")[:135],
+                published_at=pub_dt or utcnow(),
+                country_code="IN",
+                country_name="India",
+                is_verified=True,
+                is_demo=False,
+                trust_tier=3,
+            )
+        )
+        inserted += 1
+    if inserted:
+        db.session.commit()
+    return inserted
 
 
 def sync_all_countries_news(

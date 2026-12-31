@@ -34,6 +34,14 @@ def ensure_default_sources() -> int:
             added += 1
     if added:
         db.session.commit()
+    # Ensure verified real India cyberattack archive is present on fresh serverless deployments
+    if not current_app.config.get("TESTING"):
+        try:
+            from app.services.intel.country_news import load_verified_india_archive
+
+            load_verified_india_archive()
+        except Exception:
+            pass
     return added
 
 

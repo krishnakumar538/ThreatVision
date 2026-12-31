@@ -201,12 +201,21 @@ export function initShell() {
         gInput.select();
       }
     });
+    const knownCountries = [
+      'india', 'united states', 'usa', 'us', 'united kingdom', 'uk', 'germany', 'france',
+      'canada', 'australia', 'japan', 'south korea', 'china', 'russia', 'brazil',
+      'netherlands', 'singapore', 'united arab emirates', 'uae', 'israel', 'ukraine',
+      'italy', 'spain', 'sweden', 'switzerland', 'poland', 'south africa', 'mexico',
+      'indonesia', 'saudi arabia', 'european union',
+    ];
     gForm.addEventListener('submit', (e) => {
       e.preventDefault();
       const q = gInput.value.trim();
       if (!q) return;
       if (/^CVE-\d{4}-\d{4,}$/i.test(q)) {
         window.location.href = `/cves?q=${encodeURIComponent(q.toUpperCase())}`;
+      } else if (knownCountries.includes(q.toLowerCase())) {
+        window.location.href = `/news?country=${encodeURIComponent(q)}`;
       } else {
         window.location.href = `/news?q=${encodeURIComponent(q)}`;
       }
