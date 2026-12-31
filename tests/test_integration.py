@@ -75,3 +75,29 @@ def test_ai_chat_round_trip_with_mocked_provider(client, users, sample_intel, mo
     assert res.json["tokens_used"] == 42
     assert len(res.json["citations"]) >= 1
     assert "Gateway hardening" in res.json["sourced_facts"]
+
+
+def test_sync_country_news_rss_parsing_and_dedup(app, monkeypatch):
+    from app.models.intel import CyberNews
+    from app.services.intel.country_news import sync_news_for_country
+
+    sample_rss = """<?xml version="1.0" encoding="UTF-8"?>
+    <rss version="2.0"><channel><title>Google News</title>
+      <item>
+        <title>India CERT-In Issues Ransomware Alert for Enterprises - SecurityWeek</title>
+        <link>https://www.securityweek.com/india-cert-in-ransomware-alert</link>
+        <pubDate>Tue, 20 Oct 2026 08:30:00 GMT</pubDate>
+        <description>CERT-In issued defensive ransomware guidance for organizations in India.</description>
+      </item>
+    </channel></rss>"""
+
+    monkeypatch.setattr("app.services.intel.country_news.fetch_with_retry", lambda *a, **kw: sample_rss)
+    with app.app_context():
+        r1 = sync_news_for_country("India")
+        assert r1["status"] == "ok" and r1["inserted"] == 1
+        row = CyberNews.query.filter_by(country_code="IN").first()
+        assert row is not None and row.source_name == "SecurityWeek" and row.is_verified is True
+
+        # Deduplication on second sync
+        r2 = sync_news_for_country("IN")
+        assert r2["status"] == "ok" and r2["inserted"] == 0

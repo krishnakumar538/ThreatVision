@@ -387,6 +387,30 @@ document.getElementById('ov-country-clear')?.addEventListener('click', () => {
 });
 document.getElementById('ov-country-filter')?.addEventListener('input', renderCountryDetailsTable);
 document.getElementById('ov-country-reported-only')?.addEventListener('change', renderCountryDetailsTable);
+document.getElementById('ov-sync-all-countries')?.addEventListener('click', async (e) => {
+  const btn = e.currentTarget;
+  btn.disabled = true;
+  let offset = 0;
+  let totalAdded = 0;
+  try {
+    // Sync all 27 countries in fast serverless-safe batches of 6 so every country populates cleanly
+    for (let round = 0; round < 6; round++) {
+      btn.textContent = `Loading countries (${Math.min(offset + 6, 27)}/27)...`;
+      const r = await apiFetch(`/api/news/sync-countries?offset=${offset}&batch_size=6`, { method: 'POST' });
+      totalAdded += r.total_inserted || 0;
+      await loadCountries(document.getElementById('ov-days').value || 365);
+      offset = r.next_offset || 0;
+      if (offset === 0) break;
+    }
+    toast(`Loaded real cyber news across all tracked countries (${totalAdded} new article(s)).`);
+    await loadOverview({ showSkeleton: false });
+  } catch (err) {
+    toast(`Country news sync notice: ${err.message}`);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '↻ Load All-Country News';
+  }
+});
 
 window.addEventListener('tv:theme_change', () => {
   if (lastOverviewData) {

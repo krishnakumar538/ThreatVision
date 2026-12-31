@@ -1,17 +1,18 @@
 """Module 03: Cyber News blueprint."""
 from __future__ import annotations
 
-from flask import Blueprint, jsonify, render_template, request
+from flask import Blueprint, current_app, jsonify, render_template, request
 from flask_login import login_required
 
 from app.extensions import db, limiter, socketio
 from app.i18n.loader import resolve_request_language
 from app.models.intel import CyberNews
 from app.models.source import Source
-from app.security.validators import validate_pagination
+from app.security.validators import safe_int, validate_pagination
 from app.services.countries import COUNTRY_CENTROIDS
 from app.services.i18n_translate import translate_items
 from app.services.intel.bootstrap import auto_sync_if_stale, ensure_default_sources
+from app.services.intel.country_news import resolve_country, sync_all_countries_news, sync_news_for_country
 from app.services.intel.feeds import sync_rss_news_sources
 
 bp = Blueprint("news", __name__)
@@ -40,12 +41,13 @@ def api_list():
         query = query.filter((CyberNews.title.ilike(like)) | (CyberNews.summary.ilike(like)) | (CyberNews.source_name.ilike(like)))
     if country:
         # Resolve code or name (e.g. "IN" -> "India") and match explicit country fields OR mention in article text
-        cc_upper = country.upper()
-        matched_name = str(COUNTRY_CENTROIDS[cc_upper]["name"]) if cc_upper in COUNTRY_CENTROIDS else country
-        matched_code = cc_upper if cc_upper in COUNTRY_CENTROIDS else next(
-            (k for k, v in COUNTRY_CENTROIDS.items() if str(v["name"]).lower() == country.lower()),
-            cc_upper if len(country) <= 3 else "",
-        )
+        resolved = resolve_country(country)
+        if resolved:
+            matched_code, matched_name = resolved
+        else:
+            matched_name = country
+            matched_code = country.upper() if len(country) <= 3 else ""
+
         c_like = f"%{matched_name}%"
         cond = (
             (CyberNews.country_name.ilike(c_like))
@@ -54,6 +56,11 @@ def api_list():
         )
         if matched_code:
             cond = cond | (CyberNews.country_code == matched_code)
+
+        # If DB has fewer than 3 real articles for this country, fetch real latest + previous news automatically
+        if (not current_app.config.get("TESTING")) and query.filter(cond).count() < 3:
+            sync_news_for_country(matched_code or matched_name, max_items=8, timeout=4.5, max_retries=1)
+
         query = query.filter(cond)
     if category and category != "all":
         query = query.filter(CyberNews.category == category)
@@ -110,3 +117,16 @@ def api_refresh():
         except Exception:
             pass
     return jsonify(res)
+
+
+@bp.route("/api/news/sync-countries", methods=["POST"])
+@login_required
+@limiter.limit("6 per minute")
+def api_sync_countries():
+    """Fetch real latest & previous cyber news for one country (?country=...) or a batch of all 27 countries."""
+    country = (request.args.get("country") or "").strip()
+    if country:
+        return jsonify(sync_news_for_country(country, max_items=10))
+    offset = safe_int(request.args.get("offset", 0), default=0, min_val=0, max_val=100)
+    batch_size = safe_int(request.args.get("batch_size", 6), default=6, min_val=1, max_val=27)
+    return jsonify(sync_all_countries_news(offset=offset, batch_size=batch_size, max_per_country=4))

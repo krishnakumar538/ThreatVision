@@ -75,6 +75,15 @@ def run_hourly_sync(*, include_heavy: bool = False) -> dict:
         results["mitre"] = sync_mitre_attack(max_malware=25, max_actors=25)
 
     try:
+        from app.services.intel.country_news import sync_all_countries_news
+
+        # Rotate a fast batch of countries on each hourly cron run so all 27 countries stay fresh
+        hour_idx = utcnow().hour
+        offset = (hour_idx * 6) % 27
+        results["country_news"] = sync_all_countries_news(offset=offset, batch_size=6, max_per_country=4)
+    except Exception:
+        pass
+    try:
         from app.rag.ingestion import reindex_verified_corpus
 
         results["rag"] = reindex_verified_corpus()
