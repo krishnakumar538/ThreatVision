@@ -323,7 +323,7 @@ async function loadOverview({ showSkeleton = false, notifyLabel = null } = {}) {
   try {
     const [data, mapData, analyticsData] = await Promise.all([
       apiFetch(`/api/overview?days=${encodeURIComponent(days)}&lang=${encodeURIComponent(lang)}`),
-      apiFetch(`/api/map/markers?days=${encodeURIComponent(days || 365)}`),
+      apiFetch(`/api/map/markers?days=${encodeURIComponent(days || 365)}`).catch(() => ({ countries: [], total_incidents: 0, total_countries: 0 })),
       apiFetch(`/api/analytics?days=${encodeURIComponent(days)}&include_demo=false`).catch(() => ({ monthly_trends: [] })),
       loadCountries(days || 365),
     ]);
@@ -332,6 +332,7 @@ async function loadOverview({ showSkeleton = false, notifyLabel = null } = {}) {
     if (notifyLabel) toast(`Updated view: ${notifyLabel}`);
   } catch (err) {
     renderError(kpiEl, err.message, () => loadOverview({ showSkeleton: true }));
+    renderPreviewMap().catch(() => {});
   }
 }
 

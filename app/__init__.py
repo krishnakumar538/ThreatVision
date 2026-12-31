@@ -256,12 +256,21 @@ def create_app(config_name: str | None = None) -> Flask:
             db.create_all()
         elif is_vercel or os.getenv("AUTO_CREATE_TABLES", "").lower() == "true":
             try:
-                from sqlalchemy import inspect
+                from sqlalchemy import inspect, text
 
                 if "users" not in inspect(db.engine).get_table_names():
                     db.create_all()
                     app.logger.info("Initialized missing tables on serverless database.")
+                else:
+                    # Upgrade cyber_news URL columns from VARCHAR(600) to TEXT for long Google News RSS URLs
+                    for col_name in ("url", "normalized_url"):
+                        try:
+                            db.session.execute(text(f"ALTER TABLE cyber_news ALTER COLUMN {col_name} TYPE TEXT"))
+                            db.session.commit()
+                        except Exception:
+                            db.session.rollback()
             except Exception as exc:
+                db.session.rollback()
                 app.logger.warning("Serverless DB schema check skipped: %s", type(exc).__name__)
 
     if not is_vercel:

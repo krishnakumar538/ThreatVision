@@ -35,7 +35,13 @@ def page():
 def api_overview():
     days = safe_int(request.args.get("days", 30), default=30, min_val=0, max_val=3650)
     lang = resolve_request_language()
-    auto_sync_if_stale(interval_minutes=60)
+    try:
+        auto_sync_if_stale(interval_minutes=60)
+    except Exception as exc:
+        from app.extensions import db
+
+        db.session.rollback()
+        current_app.logger.warning("Overview auto-sync error ignored: %s", type(exc).__name__)
     data = get_overview_stats(days=days or None, include_demo=False)
     data["has_demo_data"] = False
     if lang != "en" and data.get("recent_activity"):

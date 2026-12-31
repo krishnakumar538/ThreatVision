@@ -29,11 +29,19 @@ def ensure_default_sources() -> int:
     """Idempotently register official public intelligence feeds (zero demo records)."""
     added = 0
     for s in DEFAULT_SOURCES:
-        if not Source.query.filter((Source.slug == s["slug"]) | (Source.url == s["url"])).first():
-            db.session.add(Source(**s, is_enabled=True))
-            added += 1
+        try:
+            if not Source.query.filter((Source.slug == s["slug"]) | (Source.url == s["url"])).first():
+                with db.session.begin_nested():
+                    db.session.add(Source(**s, is_enabled=True))
+                    db.session.flush()
+                added += 1
+        except Exception:
+            continue
     if added:
-        db.session.commit()
+        try:
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
     # Ensure verified real India cyberattack archive is present on fresh serverless deployments
     if not current_app.config.get("TESTING"):
         try:
@@ -41,7 +49,7 @@ def ensure_default_sources() -> int:
 
             load_verified_india_archive()
         except Exception:
-            pass
+            db.session.rollback()
     return added
 
 

@@ -125,7 +125,9 @@ def sync_news_for_country(
                         source_name = tail.strip()
 
             title = title[:295]
-            norm_u = normalize_url(link)[:595]
+            if len(link) > 2000:
+                continue
+            norm_u = normalize_url(link)
             t_hash = title_hash(title)
             if CyberNews.query.filter(
                 (CyberNews.normalized_url == norm_u) | (CyberNews.title_hash == t_hash) | (CyberNews.url == link)
@@ -138,25 +140,30 @@ def sync_news_for_country(
                 summary = f"Reported by {source_name} regarding cybersecurity developments involving {name}."
             pub_dt = _parse_pub(getattr(entry, "published", None) or getattr(entry, "updated", None)) or utcnow()
             combined_txt = f"{title} {summary}"
-            db.session.add(
-                CyberNews(
-                    title=title,
-                    title_hash=t_hash,
-                    url=link,
-                    normalized_url=norm_u,
-                    summary=summary,
-                    category=_infer_category(combined_txt),
-                    severity=_infer_severity(combined_txt),
-                    source_name=source_name,
-                    published_at=pub_dt,
-                    country_code=code or None,
-                    country_name=name,
-                    is_verified=True,
-                    is_demo=False,
-                    trust_tier=3,
-                )
-            )
-            inserted += 1
+            try:
+                with db.session.begin_nested():
+                    db.session.add(
+                        CyberNews(
+                            title=title,
+                            title_hash=t_hash,
+                            url=link,
+                            normalized_url=norm_u,
+                            summary=summary,
+                            category=_infer_category(combined_txt),
+                            severity=_infer_severity(combined_txt),
+                            source_name=source_name,
+                            published_at=pub_dt,
+                            country_code=code or None,
+                            country_name=name,
+                            is_verified=True,
+                            is_demo=False,
+                            trust_tier=3,
+                        )
+                    )
+                    db.session.flush()
+                inserted += 1
+            except Exception:
+                continue
 
         db.session.commit()
         return {"status": "ok", "country_code": code, "country_name": name, "inserted": inserted}
@@ -182,9 +189,9 @@ def load_verified_india_archive() -> int:
     for it in items:
         title = sanitize_plain_text(it.get("title") or "")[:295]
         link = str(it.get("url") or "").strip()
-        if not title or not is_safe_http_url(link):
+        if not title or not is_safe_http_url(link) or len(link) > 2000:
             continue
-        norm_u = normalize_url(link)[:595]
+        norm_u = normalize_url(link)
         t_hash = title_hash(title)
         if CyberNews.query.filter(
             (CyberNews.normalized_url == norm_u) | (CyberNews.title_hash == t_hash) | (CyberNews.url == link)
@@ -197,27 +204,35 @@ def load_verified_india_archive() -> int:
                 pub_dt = datetime.fromisoformat(str(pub_raw).replace("Z", "+00:00"))
             except ValueError:
                 pub_dt = utcnow()
-        db.session.add(
-            CyberNews(
-                title=title,
-                title_hash=t_hash,
-                url=link,
-                normalized_url=norm_u,
-                summary=sanitize_plain_text(it.get("summary") or "")[:1000],
-                category=str(it.get("category") or "general")[:50],
-                severity=str(it.get("severity") or "high")[:20],
-                source_name=sanitize_plain_text(it.get("source_name") or "News")[:135],
-                published_at=pub_dt or utcnow(),
-                country_code="IN",
-                country_name="India",
-                is_verified=True,
-                is_demo=False,
-                trust_tier=3,
-            )
-        )
-        inserted += 1
+        try:
+            with db.session.begin_nested():
+                db.session.add(
+                    CyberNews(
+                        title=title,
+                        title_hash=t_hash,
+                        url=link,
+                        normalized_url=norm_u,
+                        summary=sanitize_plain_text(it.get("summary") or "")[:1000],
+                        category=str(it.get("category") or "general")[:50],
+                        severity=str(it.get("severity") or "high")[:20],
+                        source_name=sanitize_plain_text(it.get("source_name") or "News")[:135],
+                        published_at=pub_dt or utcnow(),
+                        country_code="IN",
+                        country_name="India",
+                        is_verified=True,
+                        is_demo=False,
+                        trust_tier=3,
+                    )
+                )
+                db.session.flush()
+            inserted += 1
+        except Exception:
+            continue
     if inserted:
-        db.session.commit()
+        try:
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
     return inserted
 
 
