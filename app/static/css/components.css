@@ -990,6 +990,45 @@ a:hover {
   -webkit-backdrop-filter: blur(14px);
   border: 1px solid rgba(226, 232, 240, 0.16);
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition: transform 680ms cubic-bezier(0.65, 0, 0.9, 0.35), opacity 520ms ease, filter 520ms ease;
+}
+.tv-auth-card.tv-bh-suck {
+  transform: scale(0.14) rotate(10deg);
+  opacity: 0;
+  filter: blur(10px);
+  pointer-events: none;
+}
+.tv-auth-card.tv-bh-emerge {
+  animation: tvBhEmerge 600ms cubic-bezier(0.18, 0.9, 0.25, 1) both;
+}
+@keyframes tvBhEmerge {
+  0% {
+    opacity: 0;
+    transform: scale(0.76);
+    filter: blur(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0);
+  }
+}
+.tv-blackhole-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: none;
+  pointer-events: none;
+  background: transparent;
+}
+.tv-blackhole-overlay.active {
+  display: block;
+  pointer-events: all;
+}
+.tv-blackhole-canvas {
+  display: block;
+  width: 100vw;
+  height: 100vh;
 }
 
 /* Pagination */
