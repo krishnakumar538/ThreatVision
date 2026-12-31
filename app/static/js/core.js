@@ -264,6 +264,11 @@ function initEmailOtpBanner() {
   const banner = document.getElementById('tv-verify-banner');
   if (!sendBtn || !panel || !form) return;
 
+  const inlineBtn = document.getElementById('tv-otp-send-inline-btn');
+  if (inlineBtn) {
+    inlineBtn.addEventListener('click', () => sendBtn.click());
+  }
+
   sendBtn.addEventListener('click', async () => {
     sendBtn.disabled = true;
     const prevText = sendBtn.textContent;
@@ -277,13 +282,22 @@ function initEmailOtpBanner() {
         return;
       }
       if (res.dev_otp) {
+        status.style.color = '';
         status.innerHTML = `${esc(res.message)} <strong>Dev OTP: <span class="tv-mono">${esc(res.dev_otp)}</span></strong>`;
-      } else {
+        toast('Dev OTP generated (SMTP not configured).');
+        sendBtn.textContent = 'Resend OTP';
+      } else if (res.smtp_sent) {
+        status.style.color = 'var(--sev-low, #16A34A)';
         status.textContent = res.message || 'Check your email for the 6-digit OTP.';
+        toast('6-digit OTP sent to your email.');
+        sendBtn.textContent = 'Resend OTP';
+      } else {
+        status.style.color = 'var(--sev-critical, #DC2626)';
+        status.textContent = res.message || 'Could not send OTP email. Check SMTP settings.';
+        toast('OTP email could not be sent.');
+        sendBtn.textContent = 'Retry Send OTP';
       }
       input?.focus();
-      toast('6-digit OTP sent.');
-      sendBtn.textContent = 'Resend OTP';
     } catch (err) {
       panel.hidden = false;
       status.textContent = err.message;

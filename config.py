@@ -40,6 +40,51 @@ def _normalize_database_url(url: str) -> str:
     return url
 
 
+def _clean_env(name: str, default: str = "") -> str:
+    return (os.getenv(name) or default).strip()
+
+
+def _resolve_mail_settings() -> dict:
+    username = _clean_env("MAIL_USERNAME")
+    password = _clean_env("MAIL_PASSWORD")
+    server = _clean_env("MAIL_SERVER")
+    if not server and username.lower().endswith("@gmail.com"):
+        server = "smtp.gmail.com"
+    if "gmail.com" in server.lower():
+        compact = password.replace(" ", "")
+        if len(compact) == 16:
+            password = compact
+
+    port = _env_int("MAIL_PORT", 587)
+    raw_tls = os.getenv("MAIL_USE_TLS")
+    raw_ssl = os.getenv("MAIL_USE_SSL")
+    if port == 465 and raw_ssl is None:
+        use_ssl = True
+        use_tls = False
+    else:
+        use_ssl = _env_bool("MAIL_USE_SSL", False)
+        use_tls = _env_bool("MAIL_USE_TLS", not use_ssl)
+
+    sender = _clean_env("MAIL_DEFAULT_SENDER")
+    if (not sender or sender == "noreply@threatvision.local") and username:
+        sender = username
+    elif not sender:
+        sender = "noreply@threatvision.local"
+
+    return {
+        "server": server,
+        "port": port,
+        "use_tls": use_tls,
+        "use_ssl": use_ssl,
+        "username": username,
+        "password": password,
+        "sender": sender,
+    }
+
+
+_MAIL_CFG = _resolve_mail_settings()
+
+
 class BaseConfig:
     """Shared base configuration."""
 
@@ -92,13 +137,13 @@ class BaseConfig:
     GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET", "")
 
     # Mail
-    MAIL_SERVER = os.getenv("MAIL_SERVER", "")
-    MAIL_PORT = _env_int("MAIL_PORT", 587)
-    MAIL_USE_TLS = _env_bool("MAIL_USE_TLS", True)
-    MAIL_USE_SSL = _env_bool("MAIL_USE_SSL", False)
-    MAIL_USERNAME = os.getenv("MAIL_USERNAME", "")
-    MAIL_PASSWORD = os.getenv("MAIL_PASSWORD", "")
-    MAIL_DEFAULT_SENDER = os.getenv("MAIL_DEFAULT_SENDER", "noreply@threatvision.local")
+    MAIL_SERVER = _MAIL_CFG["server"]
+    MAIL_PORT = _MAIL_CFG["port"]
+    MAIL_USE_TLS = _MAIL_CFG["use_tls"]
+    MAIL_USE_SSL = _MAIL_CFG["use_ssl"]
+    MAIL_USERNAME = _MAIL_CFG["username"]
+    MAIL_PASSWORD = _MAIL_CFG["password"]
+    MAIL_DEFAULT_SENDER = _MAIL_CFG["sender"]
     MAIL_SUPPRESS_SEND = False
 
     # AI & RAG

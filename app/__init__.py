@@ -232,6 +232,11 @@ def create_app(config_name: str | None = None) -> Flask:
             "db_ok": db_ok,
             "tables_ready": tables_ready,
             "db_error": db_err,
+            "smtp_configured": bool(
+                (app.config.get("MAIL_SERVER") or "").strip()
+                and (app.config.get("MAIL_USERNAME") or "").strip()
+                and (app.config.get("MAIL_PASSWORD") or "").strip()
+            ),
         })
 
     # Socket.IO user-scoped room join

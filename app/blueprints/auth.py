@@ -37,7 +37,7 @@ from app.models.user import EmailOTP, User, UserPreference, UserProfile
 from app.security.audit import log_audit
 from app.security.sanitizers import sanitize_plain_text
 from app.security.validators import LoginSchema, RegisterSchema, is_valid_email, validate_password_strength
-from app.services.email import send_otp_email, send_password_reset_email, send_verification_email
+from app.services.email import send_otp_email_result, send_password_reset_email, send_verification_email
 
 bp = Blueprint("auth", __name__, url_prefix="/auth")
 
@@ -206,21 +206,49 @@ def send_email_otp():
     db.session.commit()
 
     full_name = current_user.profile.full_name if current_user.profile else ""
-    sent = send_otp_email(current_user.email, full_name, code, minutes=10)
-    log_audit("email_otp_sent", module="auth", user_id=current_user.id, details={"smtp_sent": sent})
+    sent, smtp_status = send_otp_email_result(current_user.email, full_name, code, minutes=10)
+    log_audit(
+        "email_otp_sent",
+        module="auth",
+        user_id=current_user.id,
+        details={"smtp_sent": sent, "smtp_status": smtp_status},
+    )
+
+    is_prod = current_app.config.get("APP_ENV") == "production"
+    if sent:
+        message = f"A 6-digit OTP has been sent to {current_user.email}. Check your inbox and Spam/Junk folder."
+    elif smtp_status == "auth_failed":
+        message = (
+            "SMTP login failed. For Gmail, use your full Gmail address as MAIL_USERNAME "
+            "and a 16-character Google App Password (with 2-Step Verification enabled) as MAIL_PASSWORD."
+        )
+    elif smtp_status == "connection_failed":
+        message = (
+            "Could not connect to the SMTP server. Verify MAIL_SERVER (smtp.gmail.com), "
+            "MAIL_PORT (587 with TLS or 465 with SSL), and try again."
+        )
+    elif smtp_status == "not_configured" and not is_prod:
+        message = f"OTP generated for {current_user.email} (SMTP not configured in dev mode)."
+    elif smtp_status == "not_configured" and is_prod:
+        message = (
+            "Email delivery (SMTP) is not configured on the server yet. "
+            "Set MAIL_SERVER, MAIL_USERNAME, and MAIL_PASSWORD (Gmail App Password) "
+            "in your deployment Environment Variables and redeploy."
+        )
+    elif smtp_status == "suppressed":
+        message = f"OTP generated for {current_user.email} (mail sending suppressed)."
+    else:
+        message = "Could not deliver OTP email via SMTP. Check your server logs and SMTP settings."
 
     resp = {
         "ok": True,
         "smtp_sent": sent,
+        "smtp_status": smtp_status,
         "expires_in_minutes": 10,
-        "message": (
-            f"A 6-digit OTP has been sent to {current_user.email}."
-            if sent
-            else f"OTP generated for {current_user.email} (SMTP not configured in dev mode)."
-        ),
+        "message": message,
     }
-    # Only surface dev preview code when NOT in production AND SMTP is unconfigured
-    if (not sent) and current_app.config.get("APP_ENV") != "production" and not current_app.config.get("MAIL_SERVER"):
+    # Only surface dev preview code when NOT in production AND SMTP is unconfigured/suppressed
+    if (not sent) and (not is_prod) and (not current_app.config.get("MAIL_SERVER") or smtp_status == "suppressed"):
         resp["dev_otp"] = code
     return jsonify(resp)
 

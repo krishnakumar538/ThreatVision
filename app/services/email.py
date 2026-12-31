@@ -1,5 +1,7 @@
-"""Email delivery service using Flask-Mail with safe logging fallback in dev."""
+"""Email delivery service using Flask-Mail with safe status reporting and dev logging fallback."""
 from __future__ import annotations
+
+import smtplib
 
 from flask import current_app
 from flask_mail import Message
@@ -7,12 +9,25 @@ from flask_mail import Message
 from app.extensions import mail
 
 
-def send_email(to: str, subject: str, text_body: str, html_body: str | None = None) -> bool:
-    """Send an email via configured SMTP; in unconfigured dev, log without leaking credentials."""
-    if not to:
-        return False
+def _resolve_sender() -> str:
+    sender = (current_app.config.get("MAIL_DEFAULT_SENDER") or "").strip()
+    username = (current_app.config.get("MAIL_USERNAME") or "").strip()
+    if (not sender or sender == "noreply@threatvision.local") and username:
+        return username
+    return sender or "noreply@threatvision.local"
 
-    server = current_app.config.get("MAIL_SERVER")
+
+def send_email_result(
+    to: str,
+    subject: str,
+    text_body: str,
+    html_body: str | None = None,
+) -> tuple[bool, str]:
+    """Send an email via configured SMTP and return (sent, status_code)."""
+    if not to:
+        return False, "empty_recipient"
+
+    server = (current_app.config.get("MAIL_SERVER") or "").strip()
     suppress = current_app.config.get("MAIL_SUPPRESS_SEND", False)
 
     msg = Message(
@@ -20,24 +35,46 @@ def send_email(to: str, subject: str, text_body: str, html_body: str | None = No
         recipients=[to],
         body=text_body,
         html=html_body,
-        sender=current_app.config.get("MAIL_DEFAULT_SENDER", "noreply@threatvision.local"),
+        sender=_resolve_sender(),
     )
 
-    if suppress or not server:
+    if suppress:
         current_app.logger.info(
-            "Email queued (SMTP not configured or suppressed) | to=%s | subject=%s | preview=%s",
+            "Email suppressed (testing/dev) | to=%s | subject=%s",
+            to,
+            subject,
+        )
+        return False, "suppressed"
+
+    if not server:
+        current_app.logger.info(
+            "Email queued (SMTP not configured) | to=%s | subject=%s | preview=%s",
             to,
             subject,
             text_body.replace("\n", " ")[:180],
         )
-        return False
+        return False, "not_configured"
 
     try:
         mail.send(msg)
-        return True
+        return True, "sent"
+    except smtplib.SMTPAuthenticationError as exc:
+        current_app.logger.warning(
+            "SMTP authentication failed for %s (code=%s)", to, getattr(exc, "smtp_code", "unknown")
+        )
+        return False, "auth_failed"
+    except (smtplib.SMTPConnectError, smtplib.SMTPServerDisconnected, TimeoutError, OSError) as exc:
+        current_app.logger.warning("SMTP connection failed for %s: %s", to, type(exc).__name__)
+        return False, "connection_failed"
     except Exception as exc:
         current_app.logger.warning("Email send failed for %s: %s", to, type(exc).__name__)
-        return False
+        return False, "send_failed"
+
+
+def send_email(to: str, subject: str, text_body: str, html_body: str | None = None) -> bool:
+    """Send an email via configured SMTP; returns True if delivered to SMTP."""
+    sent, _status = send_email_result(to, subject, text_body, html_body=html_body)
+    return sent
 
 
 def send_verification_email(email: str, full_name: str, verify_url: str) -> bool:
@@ -49,7 +86,7 @@ def send_verification_email(email: str, full_name: str, verify_url: str) -> bool
     return send_email(email, "Verify your email address", body)
 
 
-def send_otp_email(email: str, full_name: str, otp_code: str, minutes: int = 10) -> bool:
+def send_otp_email_result(email: str, full_name: str, otp_code: str, minutes: int = 10) -> tuple[bool, str]:
     body = (
         f"Hello {full_name or 'Analyst'},\n\n"
         f"Your ThreatVision email verification OTP code is: {otp_code}\n\n"
@@ -61,7 +98,12 @@ def send_otp_email(email: str, full_name: str, otp_code: str, minutes: int = 10)
         f"<p style='font-size:26px;font-weight:700;letter-spacing:6px;color:#164E9B'>{otp_code}</p>"
         f"<p>This code expires in {minutes} minutes. Do not share it with anyone.</p>"
     )
-    return send_email(email, "Your email verification OTP code", body, html_body=html)
+    return send_email_result(email, "Your email verification OTP code", body, html_body=html)
+
+
+def send_otp_email(email: str, full_name: str, otp_code: str, minutes: int = 10) -> bool:
+    sent, _status = send_otp_email_result(email, full_name, otp_code, minutes=minutes)
+    return sent
 
 
 def send_password_reset_email(email: str, reset_url: str) -> bool:

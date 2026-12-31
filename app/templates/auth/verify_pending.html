@@ -3,9 +3,10 @@
 {% block content %}
 <div class="tv-card" style="max-width:560px">
   <h2 class="tv-card-title" style="margin-bottom:8px">Verify your email address with OTP</h2>
-  <p class="tv-muted">Click <strong>Send OTP</strong> above (in the banner) or below to generate a 6-digit verification code for <strong>{{ current_user.email }}</strong>. In development mode without SMTP configured, the code is logged and displayed in the banner for testing.</p>
-  <div class="tv-row" style="margin-top:14px">
-    <a href="{{ url_for('overview.page') }}" class="tv-btn tv-btn-primary">Continue to Overview</a>
+  <p class="tv-muted">Click <strong>Send OTP</strong> to email a 6-digit verification code to <strong>{{ current_user.email }}</strong> (check Spam/Junk if it does not appear in your inbox within a minute).</p>
+  <div class="tv-row" style="margin-top:14px;gap:8px;flex-wrap:wrap">
+    <button id="tv-otp-send-inline-btn" type="button" class="tv-btn tv-btn-primary">Send OTP</button>
+    <a href="{{ url_for('overview.page') }}" class="tv-btn">Continue to Overview</a>
     <form method="post" action="{{ url_for('auth.resend_verification') }}" style="margin:0">
       <input type="hidden" name="csrf_token" value="{{ csrf_token_value }}">
       <button type="submit" class="tv-btn">Send verification link</button>

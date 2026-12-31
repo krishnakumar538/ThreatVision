@@ -130,6 +130,58 @@ def test_email_otp_verification_flow(client):
     assert "tv-verify-banner" not in ov_after
 
 
+def test_email_otp_production_never_leaks_dev_otp_and_reports_smtp_status(app, client, monkeypatch):
+    reg_csrf = extract_csrf(client.get("/auth/register").data)
+    reg = client.post(
+        "/auth/register",
+        json={"full_name": "Prod OTP", "email": "prodotp@threatvision.test", "password": "StrongOtpPassword1"},
+        headers={"X-CSRFToken": reg_csrf},
+    )
+    assert reg.status_code == 201
+    csrf = extract_csrf(client.get("/overview").data)
+    headers = {"X-CSRFToken": csrf}
+
+    # In production with no SMTP configured: must NOT expose dev_otp and must give clear setup message
+    app.config["APP_ENV"] = "production"
+    app.config["MAIL_SUPPRESS_SEND"] = False
+    app.config["MAIL_SERVER"] = ""
+    res_unconf = client.post("/auth/otp/send", headers=headers)
+    assert res_unconf.status_code == 200
+    assert res_unconf.json["smtp_sent"] is False
+    assert res_unconf.json["smtp_status"] == "not_configured"
+    assert "dev_otp" not in res_unconf.json
+    assert "MAIL_SERVER" in res_unconf.json["message"]
+
+    # Simulate SMTP auth failure
+    import smtplib
+    from app.extensions import mail
+
+    app.config["MAIL_SERVER"] = "smtp.gmail.com"
+    app.config["MAIL_USERNAME"] = "sender@gmail.com"
+    app.config["MAIL_PASSWORD"] = "badpassword"
+
+    def _fail_auth(_msg):
+        raise smtplib.SMTPAuthenticationError(535, b"Username and Password not accepted")
+
+    monkeypatch.setattr(mail, "send", _fail_auth)
+    res_auth = client.post("/auth/otp/send", headers=headers)
+    assert res_auth.status_code == 200
+    assert res_auth.json["smtp_sent"] is False
+    assert res_auth.json["smtp_status"] == "auth_failed"
+    assert "App Password" in res_auth.json["message"]
+    assert "dev_otp" not in res_auth.json
+
+    # Simulate successful SMTP send
+    sent_msgs = []
+    monkeypatch.setattr(mail, "send", lambda msg: sent_msgs.append(msg))
+    res_ok = client.post("/auth/otp/send", headers=headers)
+    assert res_ok.status_code == 200
+    assert res_ok.json["smtp_sent"] is True
+    assert res_ok.json["smtp_status"] == "sent"
+    assert len(sent_msgs) == 1
+    assert sent_msgs[0].sender == "sender@gmail.com"
+
+
 def test_google_oauth_callback_creates_and_links_user(app, client, users, monkeypatch):
     from app.auth.oauth import init_oauth, oauth
     from app.models.user import OAuthAccount, User
