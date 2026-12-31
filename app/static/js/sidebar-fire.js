@@ -18,6 +18,7 @@
   let height = 800;
   let dpr = 1;
   let animId = null;
+  let running = false;
   let lastTs = 0;
 
   const EMBER_COLORS = ['#FFFBEB', '#FEF08A', '#FBBF24', '#FB923C', '#EA580C', '#EF4444'];
@@ -316,28 +317,51 @@
     }
   }
 
+  function isDarkActive() {
+    return document.documentElement.getAttribute('data-theme') === 'dark';
+  }
+
   function loop(ts) {
+    if (!running) return;
     if (!lastTs) lastTs = ts;
     const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
     lastTs = ts;
-    if (!document.hidden) {
+    if (!document.hidden && isDarkActive()) {
       drawFrame(dt);
     }
     animId = requestAnimationFrame(loop);
   }
 
+  function syncState() {
+    const dark = isDarkActive();
+    canvas.classList.toggle('active', dark);
+    if (dark) {
+      drawFrame(0.016);
+      if (!running && !reducedMotion) {
+        lastTs = 0;
+        running = true;
+        animId = requestAnimationFrame(loop);
+      }
+    } else {
+      running = false;
+      if (animId) {
+        cancelAnimationFrame(animId);
+        animId = null;
+      }
+      ctx.clearRect(0, 0, width, height);
+    }
+  }
+
   resize();
   seed();
-  drawFrame(0.016);
+  syncState();
 
-  if (!reducedMotion) {
-    animId = requestAnimationFrame(loop);
-  }
+  window.addEventListener('tv:theme_change', syncState);
 
   if (typeof ResizeObserver !== 'undefined') {
     new ResizeObserver(() => {
       resize();
-      if (reducedMotion) drawFrame(0);
+      if (isDarkActive() && reducedMotion) drawFrame(0);
     }).observe(sidebar);
   } else {
     window.addEventListener('resize', resize);
@@ -349,6 +373,7 @@
 
   // Safety cleanup if ever unloaded
   window.addEventListener('pagehide', () => {
+    running = false;
     if (animId) cancelAnimationFrame(animId);
   });
 })();

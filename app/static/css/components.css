@@ -80,6 +80,11 @@ a:hover {
   height: 100%;
   z-index: 0;
   pointer-events: none;
+  opacity: 0;
+  transition: opacity 320ms ease;
+}
+[data-theme="dark"] .tv-sidebar-fire,
+.tv-sidebar-fire.active {
   opacity: 0.92;
 }
 .tv-sidebar > *:not(.tv-sidebar-fire) {
