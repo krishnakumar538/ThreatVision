@@ -969,16 +969,27 @@ a:hover {
 
 /* Auth pages */
 .tv-auth-page {
+  position: relative;
   min-height: 100vh;
+  min-height: 100dvh;
   display: grid;
   place-items: center;
   padding: 24px;
-  background: radial-gradient(circle at top left, rgba(96, 165, 250, 0.16), transparent 45%), var(--tv-bg);
+  background: #000000;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 .tv-auth-card {
+  position: relative;
+  z-index: 1;
   width: 100%;
   max-width: 440px;
   padding: 32px;
+  background: rgba(8, 10, 16, 0.72);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(226, 232, 240, 0.16);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 /* Pagination */

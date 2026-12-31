@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="{{ current_lang }}" dir="{{ 'rtl' if is_rtl else 'ltr' }}" data-theme="light">
+<html lang="{{ current_lang }}" dir="{{ 'rtl' if is_rtl else 'ltr' }}" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/rtl.css') }}">
 </head>
 <body class="tv-auth-page">
+  <canvas id="tv-starfield-bg" class="tv-starfield-bg active" aria-hidden="true"></canvas>
   <div class="tv-card tv-auth-card">
     <div class="tv-row" style="margin-bottom:20px">
       <div class="tv-brand-mark">TV</div>
@@ -60,5 +61,6 @@
       Already registered? <a href="{{ url_for('auth.login') }}">Sign in</a>
     </p>
   </div>
+  <script src="{{ url_for('static', filename='js/starfield-bg.js') }}" defer></script>
 </body>
 </html>
