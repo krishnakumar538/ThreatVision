@@ -22,7 +22,13 @@
 
 [dir="rtl"] .tv-toast-wrap {
   right: auto;
-  left: 20px;
+  left: 22px;
+}
+
+[dir="rtl"] .tv-fab-ai,
+[dir="rtl"] .tv-mini-chat {
+  right: auto;
+  left: 22px;
 }
 
 [dir="rtl"] .tv-toast {

@@ -175,3 +175,19 @@ def test_google_oauth_callback_creates_and_links_user(app, client, users, monkey
     bad_cb = client.get("/auth/google/callback", follow_redirects=True)
     assert b"must be verified" in bad_cb.data
     assert User.query.filter_by(email="unverified@threatvision.test").count() == 0
+
+
+def test_floating_ai_chat_widget_and_greeting(client, users):
+    csrf = login_client(client, "alice@threatvision.test", "StrongPass!2026")
+    html = client.get("/overview").data.decode("utf-8")
+    assert "tv-fab-ai" in html
+    assert "tv-mini-chat" in html
+    assert "Include labeled demo records" not in html
+
+    res = client.post(
+        "/api/ai/chat",
+        json={"message": "hi", "module_context": "overview"},
+        headers={"X-CSRFToken": csrf},
+    )
+    assert res.status_code == 200
+    assert "hi! how do i help you" in res.json["ai_explanation"].lower()

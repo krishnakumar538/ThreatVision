@@ -275,7 +275,81 @@ function initEmailOtpBanner() {
     updateNotifBadges(d.unread_count);
   }).catch(() => {});
 
+function initFloatingAiChat() {
+  const fab = document.getElementById('tv-fab-ai');
+  const box = document.getElementById('tv-mini-chat');
+  const closeBtn = document.getElementById('tv-mini-chat-close');
+  const form = document.getElementById('tv-mini-chat-form');
+  const input = document.getElementById('tv-mini-chat-input');
+  const sendBtn = document.getElementById('tv-mini-chat-send');
+  const list = document.getElementById('tv-mini-chat-messages');
+  if (!fab || !box || !form || !list) return;
+
+  let convId = null;
+
+  const appendMini = (role, html, isRawText = true) => {
+    const el = document.createElement('div');
+    el.className = `tv-mini-msg ${role === 'user' ? 'tv-mini-msg-user' : 'tv-mini-msg-bot'}`;
+    if (isRawText) {
+      el.textContent = html;
+    } else {
+      el.innerHTML = html;
+    }
+    list.appendChild(el);
+    list.scrollTop = list.scrollHeight;
+    return el;
+  };
+
+  fab.addEventListener('click', () => {
+    box.hidden = !box.hidden;
+    if (!box.hidden) {
+      input?.focus();
+    }
+  });
+  closeBtn?.addEventListener('click', () => { box.hidden = true; });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = (input?.value || '').trim();
+    if (!msg) return;
+    appendMini('user', msg, true);
+    input.value = '';
+    sendBtn.disabled = true;
+    const typing = appendMini('bot', 'Thinking...', true);
+
+    try {
+      const res = await apiFetch('/api/ai/chat', {
+        method: 'POST',
+        body: {
+          message: msg,
+          conversation_id: convId,
+          module_context: box.dataset.module || 'ai',
+        },
+      });
+      convId = res.conversation_id || convId;
+      const expl = res.ai_explanation_raw || res.ai_explanation || '';
+      const isSimpleGreeting = /^(hi|hii|hiii|hello|hey|heyy|yo|hola|namaste|vanakkam|gm)\b/i.test(msg) && msg.split(/\s+/).length <= 3;
+      if (isSimpleGreeting) {
+        typing.textContent = expl || 'Hi! How do I help you today?';
+      } else {
+        const cits = (res.citations || []).slice(0, 3).map(c =>
+          `[${c.index}] ${c.source_url ? `<a href="${safeUrl(c.source_url)}" target="_blank" rel="noopener noreferrer">${esc(c.source_name)}</a>` : esc(c.source_name)}`
+        ).join(' · ');
+        typing.innerHTML = `<div>${res.ai_explanation || esc(expl)}</div>` +
+          (cits ? `<div class="tv-mini-msg-cite">${cits}</div>` : '');
+      }
+      list.scrollTop = list.scrollHeight;
+    } catch (err) {
+      typing.textContent = `Sorry, I couldn't respond right now: ${err.message}`;
+    } finally {
+      sendBtn.disabled = false;
+      input?.focus();
+    }
+  });
+}
+
   initEmailOtpBanner();
+  initFloatingAiChat();
 
   // Socket.IO live events (hourly news & advisory notifications)
   if (window.io) {

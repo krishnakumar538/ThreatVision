@@ -68,6 +68,23 @@ def _split_sections(raw_text: str, citations: list[dict], passages: list[dict]) 
     return _NO_DATA_MSG, raw_text.strip()
 
 
+_GREETING_WORDS = {
+    "hi", "hii", "hiii", "hello", "hey", "heyy", "yo", "hola", "namaste",
+    "vanakkam", "good morning", "good afternoon", "good evening", "gm",
+    "help", "who are you", "what can you do", "how are you",
+}
+
+
+def _match_greeting(query: str) -> bool:
+    import re
+
+    norm = re.sub(r"[^a-z\s]", "", (query or "").lower()).strip()
+    if norm in _GREETING_WORDS:
+        return True
+    words = norm.split()
+    return 1 <= len(words) <= 2 and words[0] in {"hi", "hii", "hello", "hey", "namaste", "vanakkam"}
+
+
 def _grounded_local_response(
     query: str,
     passages: list[dict],
@@ -82,6 +99,18 @@ def _grounded_local_response(
     guidance (CISA / NIST / MITRE / FIRST). Never guesses or fabricates live events.
     """
     lang_name = LANGUAGE_NAMES.get(language, "English")
+    if not extra_explanation and _match_greeting(query):
+        return (
+            "ThreatVision AI is online and connected to the verified defensive threat intelligence corpus.",
+            "Hi! How do I help you today?\n"
+            "You can ask me about:\n"
+            "- Latest cyber news, advisories, or dashboard statistics\n"
+            "- Any CVE ID, CVSS score, or CISA KEV remediation priority\n"
+            "- Malware families (ransomware, trojan, spyware, stealer)\n"
+            "- Phishing indicators, data breach response, or MFA hardening",
+            28,
+        )
+
     concepts = match_defensive_concepts(f"{query} {extra_title}", max_hits=2)
 
     facts_lines = [
@@ -227,14 +256,29 @@ def handle_chat(
             f"- Severity breakdown: Critical={s['critical']}, High={s['high']}, Medium={s['medium']}, Low={s['low']}, Info={s['info']}."
         )
 
-    res = _execute_ai_pipeline(
-        user_id=user_id,
-        query=clean_msg,
-        module_context=module_context,
-        language=detected_lang,
-        extra_context=extra_ctx,
-        local_explanation=stats_local_expl,
-    )
+    # Skip noisy RAG hits for pure greetings so users get an instant friendly reply
+    if _match_greeting(clean_msg):
+        res = _execute_ai_pipeline(
+            user_id=user_id,
+            query=clean_msg,
+            module_context=module_context,
+            language=detected_lang,
+            passages=[],
+            extra_context=extra_ctx,
+            local_explanation=(
+                "Hi! How do I help you today?\n"
+                "Ask me about cyber news, CVEs, CISA KEV, malware families, phishing indicators, data breach defense, or dashboard statistics."
+            ),
+        )
+    else:
+        res = _execute_ai_pipeline(
+            user_id=user_id,
+            query=clean_msg,
+            module_context=module_context,
+            language=detected_lang,
+            extra_context=extra_ctx,
+            local_explanation=stats_local_expl,
+        )
     if "error" in res:
         return res
 
