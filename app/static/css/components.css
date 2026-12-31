@@ -69,8 +69,22 @@ a:hover {
   display: flex;
   flex-direction: column;
   z-index: 40;
+  overflow: hidden;
   transition: transform var(--tv-transition);
   border-right: 1px solid rgba(255, 255, 255, 0.06);
+}
+.tv-sidebar-fire {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.92;
+}
+.tv-sidebar > *:not(.tv-sidebar-fire) {
+  position: relative;
+  z-index: 1;
 }
 
 .tv-brand {
@@ -1047,9 +1061,9 @@ a:hover {
 }
 /* === Mockup SOC Visual Upgrade: Dark & Bright Modes === */
 [data-theme="dark"] .tv-sidebar {
-  background: radial-gradient(circle at 30% 96%, rgba(37, 99, 235, 0.28), transparent 46%),
-    linear-gradient(180deg, #060E1F 0%, #091326 65%, #071229 100%);
-  border-right-color: rgba(96, 165, 250, 0.16);
+  background: radial-gradient(circle at 38% 96%, rgba(180, 62, 12, 0.22), transparent 46%),
+    linear-gradient(180deg, #040509 0%, #070910 65%, #0B0810 100%);
+  border-right-color: rgba(251, 146, 60, 0.16);
 }
 [data-theme="dark"] .tv-nav-link.active {
   background: linear-gradient(90deg, #1D4ED8 0%, #2563EB 100%);

@@ -22,6 +22,7 @@
   <a href="#tv-main-content" class="tv-skip-link">Skip to content</a>
   <div class="tv-shell">
     <aside id="tv-sidebar" class="tv-sidebar" aria-label="Main navigation">
+      <canvas id="tv-sidebar-fire" class="tv-sidebar-fire" aria-hidden="true"></canvas>
       <div class="tv-brand">
         <div class="tv-brand-mark" aria-hidden="true">TV</div>
         <div>
@@ -254,6 +255,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/socket.io-client@4.7.5/dist/socket.io.min.js" defer></script>
   <script src="{{ url_for('static', filename='js/starfield-bg.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/sidebar-fire.js') }}" defer></script>
   <script type="module" src="{{ url_for('static', filename='js/core.js') }}"></script>
   {% block scripts %}{% endblock %}
 </body>
