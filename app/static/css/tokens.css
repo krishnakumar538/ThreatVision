@@ -1,26 +1,29 @@
-/* ThreatVision Design Tokens — Light theme is default, Dark theme available in Settings */
+/* ThreatVision Design Tokens — Premium White & Light Purple default theme, Pure Black Dark theme */
 :root {
-  --tv-bg: #F5F8FC;
+  --tv-bg: #FAF8FF;
+  --tv-bg-gradient: radial-gradient(circle at 82% 8%, rgba(196, 181, 253, 0.36), transparent 40%),
+    radial-gradient(circle at 14% 88%, rgba(233, 213, 255, 0.34), transparent 42%),
+    linear-gradient(180deg, #FFFFFF 0%, #F8F4FF 55%, #F3ECFF 100%);
   --tv-surface: rgba(255, 255, 255, 0.88);
   --tv-surface-solid: #FFFFFF;
-  --tv-surface-subtle: #F1F5F9;
-  --tv-border: #E2E8F0;
-  --tv-border-strong: #CBD5E1;
+  --tv-surface-subtle: #F4EFFC;
+  --tv-border: #E8DFFC;
+  --tv-border-strong: #D5C5F7;
 
-  --tv-sidebar-bg: #0D1422;
-  --tv-sidebar-surface: #152036;
-  --tv-sidebar-text: #CBD5E1;
-  --tv-sidebar-muted: #7C8CA8;
-  --tv-sidebar-active: #164E9B;
+  --tv-sidebar-bg: #110C1D;
+  --tv-sidebar-surface: #1D1631;
+  --tv-sidebar-text: #DDD6FE;
+  --tv-sidebar-muted: #9A8FC2;
+  --tv-sidebar-active: #6D28D9;
   --tv-sidebar-active-text: #FFFFFF;
 
-  --tv-primary: #164E9B;
-  --tv-primary-hover: #123F7D;
-  --tv-accent: #60A5FA;
-  --tv-accent-soft: rgba(96, 165, 250, 0.14);
+  --tv-primary: #6D28D9;
+  --tv-primary-hover: #5B21B6;
+  --tv-accent: #A78BFA;
+  --tv-accent-soft: rgba(167, 139, 250, 0.2);
 
-  --tv-text: #0F172A;
-  --tv-text-secondary: #64748B;
+  --tv-text: #1B1530;
+  --tv-text-secondary: #635B7D;
   --tv-text-inverse: #FFFFFF;
 
   --tv-sev-critical: #DC2626;
@@ -31,15 +34,15 @@
   --tv-sev-medium-bg: #FEF9C3;
   --tv-sev-low: #16A34A;
   --tv-sev-low-bg: #DCFCE7;
-  --tv-sev-info: #2563EB;
-  --tv-sev-info-bg: #DBEAFE;
+  --tv-sev-info: #6D28D9;
+  --tv-sev-info-bg: #EDE9FE;
 
-  --tv-radius-sm: 8px;
-  --tv-radius-md: 12px;
-  --tv-radius-lg: 16px;
-  --tv-shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.05);
-  --tv-shadow-md: 0 8px 24px rgba(15, 23, 42, 0.07);
-  --tv-shadow-lg: 0 18px 42px rgba(15, 23, 42, 0.12);
+  --tv-radius-sm: 10px;
+  --tv-radius-md: 14px;
+  --tv-radius-lg: 18px;
+  --tv-shadow-sm: 0 2px 10px rgba(91, 33, 182, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --tv-shadow-md: 0 10px 28px rgba(91, 33, 182, 0.09), 0 2px 6px rgba(17, 24, 39, 0.04);
+  --tv-shadow-lg: 0 22px 48px rgba(76, 29, 149, 0.14);
   --tv-blur: blur(12px);
   --tv-sidebar-width: 260px;
   --tv-topbar-height: 64px;
