@@ -82,6 +82,8 @@ document.getElementById('news-refresh-btn').addEventListener('click', async (e) 
   } catch (err) { toast(err.message); } finally { btn.disabled = false; btn.textContent = '↻ Sync RSS'; }
 });
 window.addEventListener('tv:new_article', () => loadNews(1));
+// Auto-refresh live news every 1 hour while the page stays open
+setInterval(() => loadNews(1), 60 * 60 * 1000);
 const initialNewsQ = new URLSearchParams(window.location.search).get('q');
 if (initialNewsQ) {
   document.getElementById('news-q').value = initialNewsQ;

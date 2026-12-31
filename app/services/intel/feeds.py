@@ -272,7 +272,7 @@ def _infer_category(text: str) -> str:
     return "general"
 
 
-def sync_rss_news_sources() -> dict[str, Any]:
+def sync_rss_news_sources(*, timeout: float = 8.0, max_retries: int = 2, reindex: bool = True) -> dict[str, Any]:
     """Fetch configured enabled RSS news & advisory sources, deduplicate by normalized URL and title hash."""
     sources = Source.query.filter(Source.is_enabled.is_(True), Source.feed_type == "rss").all()
     total_inserted = 0
@@ -283,7 +283,7 @@ def sync_rss_news_sources() -> dict[str, Any]:
             continue
         inserted = 0
         try:
-            raw_xml = fetch_with_retry(src.url, expect_json=False)
+            raw_xml = fetch_with_retry(src.url, expect_json=False, timeout=timeout, max_retries=max_retries)
             parsed = feedparser.parse(raw_xml)
             for entry in (parsed.entries or [])[:25]:
                 title = sanitize_plain_text(getattr(entry, "title", ""))[:295]
@@ -360,7 +360,7 @@ def sync_rss_news_sources() -> dict[str, Any]:
             db.session.commit()
             results.append({"source": src.name, "status": "error", "error": str(exc)[:200]})
 
-    if total_inserted > 0:
+    if reindex and total_inserted > 0:
         try:
             from app.rag.ingestion import reindex_verified_corpus
 

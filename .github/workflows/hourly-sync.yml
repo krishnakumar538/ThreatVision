@@ -1,0 +1,23 @@
+name: Hourly ThreatVision News Sync
+
+on:
+  schedule:
+    - cron: "0 * * * *"
+  workflow_dispatch:
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger hourly news & intel sync
+        env:
+          THREATVISION_URL: ${{ secrets.THREATVISION_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$THREATVISION_URL" ]; then
+            echo "Set THREATVISION_URL secret (e.g. https://your-app.vercel.app) to enable hourly GitHub Actions sync."
+            exit 0
+          fi
+          curl --fail --silent --show-error -X GET \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "$THREATVISION_URL/api/cron/sync"

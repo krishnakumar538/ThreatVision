@@ -97,7 +97,13 @@ def auto_sync_if_stale(*, interval_minutes: int = 60) -> bool:
     try:
         from app.services.intel.feeds import sync_rss_news_sources
 
-        sync_rss_news_sources()
+        # Keep fast per-feed timeouts so Vercel serverless requests respond quickly
+        is_serverless = bool(os.getenv("VERCEL") or os.getenv("VERCEL_ENV"))
+        sync_rss_news_sources(
+            timeout=5.0 if is_serverless else 8.0,
+            max_retries=1 if is_serverless else 2,
+            reindex=not is_serverless,
+        )
         return True
     except Exception as exc:
         current_app.logger.warning("Auto RSS sync skipped: %s", type(exc).__name__)
