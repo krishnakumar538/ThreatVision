@@ -142,18 +142,29 @@ export async function openAiExplainModal(moduleName, recordId, title = 'Intellig
 }
 
 export function initShell() {
-  // Mobile sidebar drawer
+  // Mobile sidebar drawer (topbar hamburger + mobile bottom nav "Menu" button)
   const toggle = document.getElementById('tv-mobile-toggle');
+  const bottomMore = document.getElementById('tv-bottom-more');
   const sidebar = document.getElementById('tv-sidebar');
   const backdrop = document.getElementById('tv-sidebar-backdrop');
-  if (toggle && sidebar && backdrop) {
-    toggle.addEventListener('click', () => {
-      sidebar.classList.toggle('open');
-      backdrop.classList.toggle('open');
-    });
-    backdrop.addEventListener('click', () => {
-      sidebar.classList.remove('open');
-      backdrop.classList.remove('open');
+  const openDrawer = () => {
+    sidebar?.classList.toggle('open');
+    backdrop?.classList.toggle('open');
+  };
+  const closeDrawer = () => {
+    sidebar?.classList.remove('open');
+    backdrop?.classList.remove('open');
+  };
+  if (sidebar && backdrop) {
+    toggle?.addEventListener('click', openDrawer);
+    bottomMore?.addEventListener('click', openDrawer);
+    backdrop.addEventListener('click', closeDrawer);
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeDrawer();
+        const mini = document.getElementById('tv-mini-chat');
+        if (mini && !mini.hidden) mini.hidden = true;
+      }
     });
   }
 

@@ -31,6 +31,17 @@
   left: 22px;
 }
 
+@media (max-width: 768px) {
+  [dir="rtl"] .tv-fab-ai {
+    right: auto;
+    left: 14px;
+  }
+  [dir="rtl"] .tv-mini-chat {
+    left: 10px;
+    right: 10px;
+  }
+}
+
 [dir="rtl"] .tv-toast {
   border-left: none;
   border-right: 4px solid var(--tv-accent);

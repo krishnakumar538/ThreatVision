@@ -2,8 +2,11 @@
 <html lang="{{ current_lang }}" dir="{{ 'rtl' if is_rtl else 'ltr' }}" data-theme="{{ current_theme }}">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#164E9B">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="csrf-token" content="{{ csrf_token_value }}">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='9' fill='%23164E9B'/%3E%3Ctext x='18' y='24' font-family='Inter,Arial,sans-serif' font-weight='800' font-size='16' fill='white' text-anchor='middle'%3ETV%3C/text%3E%3C/svg%3E">
   <title>{% block title %}{{ app_name }}{% endblock %} — {{ app_full_name }}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,6 +18,7 @@
   {% block head_extra %}{% endblock %}
 </head>
 <body>
+  <a href="#tv-main-content" class="tv-skip-link">Skip to content</a>
   <div class="tv-shell">
     <aside id="tv-sidebar" class="tv-sidebar" aria-label="Main navigation">
       <div class="tv-brand">
@@ -126,7 +130,7 @@
         </div>
       </header>
 
-      <main class="tv-content">
+      <main id="tv-main-content" class="tv-content" tabindex="-1">
         {% with messages = get_flashed_messages(with_categories=true) %}
           {% for cat, msg in messages %}
             <div class="tv-flash tv-flash-{{ cat }}">{{ msg }}</div>
@@ -201,6 +205,25 @@
     </svg>
     <span class="tv-fab-badge">AI</span>
   </button>
+
+  <!-- Mobile Bottom Navigation Bar (shown <= 768px only) -->
+  <nav class="tv-bottom-nav" aria-label="Quick mobile navigation">
+    <a class="tv-bottom-link {{ 'active' if active_module == 'overview' }}" href="{{ url_for('overview.page') }}">
+      <span class="tv-bottom-ico" aria-hidden="true">◈</span><span>{{ i18n.get('nav_overview', 'Overview') }}</span>
+    </a>
+    <a class="tv-bottom-link {{ 'active' if active_module == 'news' }}" href="{{ url_for('news.page') }}">
+      <span class="tv-bottom-ico" aria-hidden="true">▤</span><span>{{ i18n.get('nav_news', 'News') }}</span>
+    </a>
+    <a class="tv-bottom-link {{ 'active' if active_module == 'cves' }}" href="{{ url_for('cves.page') }}">
+      <span class="tv-bottom-ico" aria-hidden="true">⚠</span><span>CVEs</span>
+    </a>
+    <a class="tv-bottom-link {{ 'active' if active_module == 'map' }}" href="{{ url_for('map.page') }}">
+      <span class="tv-bottom-ico" aria-hidden="true">◎</span><span>Map</span>
+    </a>
+    <button id="tv-bottom-more" type="button" class="tv-bottom-link" aria-label="Open full menu">
+      <span class="tv-bottom-ico" aria-hidden="true">☰</span><span>Menu</span>
+    </button>
+  </nav>
   {% endif %}
 
   <script src="https://cdn.jsdelivr.net/npm/socket.io-client@4.7.5/dist/socket.io.min.js" defer></script>
