@@ -20,15 +20,15 @@
   let running = false;
   let isMobile = false;
 
-  const STAR_COLORS = ['#FFFFFF', '#E0F2FE', '#BAE6FD', '#93C5FD', '#60A5FA'];
+  const STAR_COLORS = ['#FFFFFF', '#F8FAFC', '#E2E8F0', '#E0F2FE', '#BAE6FD'];
   const GALAXY_COLORS = [
     [255, 255, 255],
+    [248, 250, 252],
+    [226, 232, 240],
     [224, 242, 254],
     [186, 230, 253],
-    [125, 211, 252],
-    [96, 165, 250],
-    [59, 130, 246],
-    [129, 140, 248],
+    [147, 197, 253],
+    [148, 163, 184],
   ];
 
   // 8 Planets with distinct sizes, orbital radii (relative to solarScale), speeds, and colors
@@ -426,27 +426,30 @@
     const rollZ = -0.34 + Math.cos(simTime * 0.09) * 0.04;
     const galaxySpin = simTime * 0.085;
 
-    // 1. Deep black & dark-blue Universe background gradient
-    const bg = ctx.createRadialGradient(cx, cy, 0, width * 0.5, height * 0.5, Math.max(width, height) * 1.05);
-    bg.addColorStop(0, blastGlow > 0.05 ? `rgba(18, 56, 130, ${0.95})` : '#0B2352');
-    bg.addColorStop(0.28, '#061534');
-    bg.addColorStop(0.65, '#020816');
-    bg.addColorStop(1, '#010308');
+    // 1. Pure black obsidian Universe background
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, width, height);
+
+    const bg = ctx.createRadialGradient(cx, cy, 0, width * 0.5, height * 0.5, Math.max(width, height) * 0.95);
+    bg.addColorStop(0, blastGlow > 0.04 ? `rgba(38, 48, 68, ${0.55 * blastGlow})` : 'rgba(18, 22, 32, 0.55)');
+    bg.addColorStop(0.28, 'rgba(8, 10, 16, 0.35)');
+    bg.addColorStop(0.62, 'rgba(0, 0, 0, 0)');
+    bg.addColorStop(1, '#000000');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, width, height);
 
-    // Soft drifting nebula clouds
-    const neb1 = ctx.createRadialGradient(width * 0.24, height * 0.72, 10, width * 0.24, height * 0.72, width * 0.42);
-    neb1.addColorStop(0, 'rgba(29, 78, 216, 0.14)');
-    neb1.addColorStop(0.5, 'rgba(14, 165, 233, 0.06)');
-    neb1.addColorStop(1, 'rgba(2, 6, 23, 0)');
+    // Subtle deep-space dust veil around the Milky Way core (keeps void strictly black)
+    const neb1 = ctx.createRadialGradient(width * 0.24, height * 0.72, 10, width * 0.24, height * 0.72, width * 0.38);
+    neb1.addColorStop(0, 'rgba(148, 163, 184, 0.05)');
+    neb1.addColorStop(0.5, 'rgba(51, 65, 85, 0.025)');
+    neb1.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = neb1;
     ctx.fillRect(0, 0, width, height);
 
-    const neb2 = ctx.createRadialGradient(cx, cy, 10, cx, cy, galaxyRadius * 1.2);
-    neb2.addColorStop(0, `rgba(96, 165, 250, ${0.22 + chargeLevel * 0.16 + blastGlow * 0.3})`);
-    neb2.addColorStop(0.42, 'rgba(56, 189, 248, 0.09)');
-    neb2.addColorStop(1, 'rgba(2, 6, 23, 0)');
+    const neb2 = ctx.createRadialGradient(cx, cy, 10, cx, cy, galaxyRadius * 1.15);
+    neb2.addColorStop(0, `rgba(226, 232, 240, ${0.13 + chargeLevel * 0.14 + blastGlow * 0.28})`);
+    neb2.addColorStop(0.38, 'rgba(148, 163, 184, 0.05)');
+    neb2.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = neb2;
     ctx.fillRect(0, 0, width, height);
 
@@ -549,14 +552,14 @@
       const eased = 1 - Math.pow(1 - blastProgress, 2.4);
       const maxShockR = Math.max(width, height) * 0.72;
 
-      // Full-screen brief white-blue supernova flash
+      // Full-screen brief white-silver supernova flash against pure black
       if (blastProgress < 0.28) {
-        const flashA = Math.pow(1 - blastProgress / 0.28, 2) * 0.34;
+        const flashA = Math.pow(1 - blastProgress / 0.28, 2) * 0.38;
         const flash = ctx.createRadialGradient(cx, cy, 0, cx, cy, maxShockR * 0.9);
         flash.addColorStop(0, `rgba(255, 255, 255, ${flashA})`);
-        flash.addColorStop(0.28, `rgba(186, 230, 253, ${flashA * 0.75})`);
-        flash.addColorStop(0.65, `rgba(56, 189, 248, ${flashA * 0.3})`);
-        flash.addColorStop(1, 'rgba(2, 6, 23, 0)');
+        flash.addColorStop(0.28, `rgba(226, 232, 240, ${flashA * 0.72})`);
+        flash.addColorStop(0.62, `rgba(148, 163, 184, ${flashA * 0.22})`);
+        flash.addColorStop(1, 'rgba(0, 0, 0, 0)');
         ctx.fillStyle = flash;
         ctx.fillRect(0, 0, width, height);
       }
