@@ -26,7 +26,8 @@ async function loadReports() {
   const coll = document.getElementById('rep-coll').value;
   const el = document.getElementById('rep-list');
   try {
-    const data = await apiFetch(`/api/reports?q=${encodeURIComponent(q)}&item_type=${encodeURIComponent(type)}&collection_id=${encodeURIComponent(coll)}`);
+    const lang = document.documentElement.lang || 'en';
+    const data = await apiFetch(`/api/reports?lang=${encodeURIComponent(lang)}&q=${encodeURIComponent(q)}&item_type=${encodeURIComponent(type)}&collection_id=${encodeURIComponent(coll)}`);
     if (!data.items.length) {
       el.innerHTML = '<div class="tv-card tv-empty">No saved reports yet. Use "Save Report" on any news, CVE, malware, breach, advisory, or actor card.</div>';
       return;
@@ -70,12 +71,18 @@ document.getElementById('coll-form').addEventListener('submit', async (e) => {
 
 document.getElementById('rep-filter-btn').addEventListener('click', loadReports);
 document.getElementById('rep-export-csv').addEventListener('click', () => {
-  window.location.href = '/api/reports/export/csv';
+  const lang = document.documentElement.lang || 'en';
+  window.location.href = `/api/reports/export/csv?lang=${encodeURIComponent(lang)}`;
   setTimeout(loadExports, 1200);
 });
 document.getElementById('rep-export-pdf').addEventListener('click', () => {
-  window.location.href = '/api/reports/export/pdf';
+  const lang = document.documentElement.lang || 'en';
+  window.location.href = `/api/reports/export/pdf?lang=${encodeURIComponent(lang)}`;
   setTimeout(loadExports, 1200);
+});
+document.getElementById('rep-print-btn')?.addEventListener('click', () => {
+  const lang = document.documentElement.lang || 'en';
+  window.open(`/reports/print?lang=${encodeURIComponent(lang)}`, '_blank', 'noopener');
 });
 
 loadCollections();

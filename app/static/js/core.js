@@ -335,12 +335,12 @@ function initFloatingAiChat() {
           message: msg,
           conversation_id: convId,
           module_context: box.dataset.module || 'ai',
+          language: document.documentElement.lang || 'en',
         },
       });
       convId = res.conversation_id || convId;
       const expl = res.ai_explanation_raw || res.ai_explanation || '';
-      const isSimpleGreeting = /^(hi|hii|hiii|hello|hey|heyy|yo|hola|namaste|vanakkam|gm)\b/i.test(msg) && msg.split(/\s+/).length <= 3;
-      if (isSimpleGreeting) {
+      if (res.is_greeting) {
         typing.textContent = expl || 'Hi! How do I help you today?';
       } else {
         const cits = (res.citations || []).slice(0, 3).map(c =>

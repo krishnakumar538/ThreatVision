@@ -90,10 +90,14 @@ document.getElementById('ai-chat-form').addEventListener('submit', async (e) => 
       },
     });
     currentConvId = res.conversation_id;
-    lastAssistantText = `Sourced facts:\n${res.sourced_facts_raw}\n\nAI explanation:\n${res.ai_explanation_raw}`;
-    const html = `<div class="tv-ai-section" style="margin-bottom:8px"><h4>Sourced facts</h4><div style="white-space:pre-wrap">${res.sourced_facts}</div></div>` +
-      `<div class="tv-ai-section" style="margin-bottom:0"><h4>AI explanation (generated interpretation)</h4><div style="white-space:pre-wrap">${res.ai_explanation}</div></div>`;
-    appendMessage('assistant', html, res.citations, `${res.provider} · ${res.language_name}`);
+    lastAssistantText = res.is_greeting
+      ? (res.ai_explanation_raw || res.ai_explanation)
+      : `Sourced facts:\n${res.sourced_facts_raw}\n\nAI explanation:\n${res.ai_explanation_raw}`;
+    const html = res.is_greeting
+      ? `<div style="white-space:pre-wrap">${res.ai_explanation}</div>`
+      : `<div class="tv-ai-section" style="margin-bottom:8px"><h4>Sourced facts</h4><div style="white-space:pre-wrap">${res.sourced_facts}</div></div>` +
+        `<div class="tv-ai-section" style="margin-bottom:0"><h4>AI explanation (generated interpretation)</h4><div style="white-space:pre-wrap">${res.ai_explanation}</div></div>`;
+    appendMessage('assistant', html, res.is_greeting ? [] : res.citations, `${res.provider} · ${res.language_name}`);
     loadConversations();
   } catch (err) {
     appendMessage('assistant', `<span style="color:var(--tv-sev-critical)">Error: ${esc(err.message)}</span>`);

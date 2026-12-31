@@ -190,4 +190,22 @@ def test_floating_ai_chat_widget_and_greeting(client, users):
         headers={"X-CSRFToken": csrf},
     )
     assert res.status_code == 200
+    assert res.json["is_greeting"] is True
     assert "hi! how do i help you" in res.json["ai_explanation"].lower()
+
+    # Multilingual greeting & print view
+    res_ta = client.post(
+        "/api/ai/chat",
+        json={"message": "hi", "module_context": "ai", "language": "ta"},
+        headers={"X-CSRFToken": csrf},
+    )
+    assert res_ta.status_code == 200 and res_ta.json["is_greeting"] is True
+    assert "வணக்கம்" in res_ta.json["ai_explanation"]
+
+    print_ar = client.get("/reports/print?lang=ar")
+    assert print_ar.status_code == 200
+    assert b'dir="rtl"' in print_ar.data
+
+    print_ta = client.get("/reports/print?lang=ta")
+    assert print_ta.status_code == 200
+    assert "சேமித்த நுண்ணறிவு அறிக்கைகள்".encode("utf-8") in print_ta.data

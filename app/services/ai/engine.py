@@ -71,8 +71,32 @@ def _split_sections(raw_text: str, citations: list[dict], passages: list[dict]) 
 _GREETING_WORDS = {
     "hi", "hii", "hiii", "hello", "hey", "heyy", "yo", "hola", "namaste",
     "vanakkam", "good morning", "good afternoon", "good evening", "gm",
-    "help", "who are you", "what can you do", "how are you",
+    "help", "who are you", "what can you do", "how are you", "thanks", "thank you", "bye",
 }
+
+_GREETING_REPLIES = {
+    "en": "Hi! How do I help you today?\nAsk me about cyber news, CVEs, CISA KEV, malware families, phishing indicators, data breach defense, or dashboard statistics.",
+    "ta": "வணக்கம்! இன்று நான் உங்களுக்கு எப்படி உதவ முடியும்?\nசைபர் செய்திகள், CVE, CISA KEV, தீம்பொருள், ஃபிஷிங் அல்லது ட্যাஷ்போர்டு புள்ளிவிவரங்கள் பற்றி கேளுங்கள்.",
+    "hi": "नमस्ते! आज मैं आपकी कैसे मदद करूँ?\nआप मुझसे साइबर समाचार, CVE, CISA KEV, मैलवेयर, फ़िशिंग या डैशबोर्ड आँकड़ों के बारे में पूछ सकते हैं।",
+    "te": "నమస్కారం! ఈరోజు నేను మీకు ఎలా సహాయం చేయగలను?",
+    "ml": "നമസ്കാരം! ഇന്ന് ഞാൻ നിങ്ങളെ എങ്ങനെ സഹായിക്കാം?",
+    "kn": "ನಮಸ್ಕಾರ! ಇಂದು ನಾನು ನಿಮಗೆ ಹೇಗೆ ಸಹಾಯ ಮಾಡಲಿ?",
+    "bn": "নমস্কার! আজ আমি আপনাকে কীভাবে সাহায্য করতে পারি?",
+    "mr": "नमस्कार! आज मी तुम्हाला कशी मदत करू?",
+    "gu": "નમસ્તે! આજે હું તમને કેવી રીતે મદદ કરી શકું?",
+    "pa": "ਸਤ ਸ੍ਰੀ ਅਕਾਲ! ਅੱਜ ਮੈਂ ਤੁਹਾਡੀ ਕਿਵੇਂ ਮਦਦ ਕਰਾਂ?",
+    "fr": "Bonjour ! Comment puis-je vous aider aujourd'hui ?",
+    "de": "Hallo! Wie kann ich Ihnen heute helfen?",
+    "es": "¡Hola! ¿Cómo puedo ayudarte hoy?",
+    "ar": "مرحباً! كيف يمكنني مساعدتك اليوم؟",
+    "zh": "你好！今天我能如何帮助你？",
+    "ja": "こんにちは！本日はどのようなご用件でしょうか？",
+    "ko": "안녕하세요! 오늘 어떻게 도와드릴까요?",
+}
+
+
+def _greeting_reply(language: str) -> str:
+    return _GREETING_REPLIES.get(normalize_language(language), _GREETING_REPLIES["en"])
 
 
 def _match_greeting(query: str) -> bool:
@@ -82,7 +106,7 @@ def _match_greeting(query: str) -> bool:
     if norm in _GREETING_WORDS:
         return True
     words = norm.split()
-    return 1 <= len(words) <= 2 and words[0] in {"hi", "hii", "hello", "hey", "namaste", "vanakkam"}
+    return 1 <= len(words) <= 2 and words[0] in {"hi", "hii", "hello", "hey", "namaste", "vanakkam", "thanks"}
 
 
 def _grounded_local_response(
@@ -102,13 +126,8 @@ def _grounded_local_response(
     if not extra_explanation and _match_greeting(query):
         return (
             "ThreatVision AI is online and connected to the verified defensive threat intelligence corpus.",
-            "Hi! How do I help you today?\n"
-            "You can ask me about:\n"
-            "- Latest cyber news, advisories, or dashboard statistics\n"
-            "- Any CVE ID, CVSS score, or CISA KEV remediation priority\n"
-            "- Malware families (ransomware, trojan, spyware, stealer)\n"
-            "- Phishing indicators, data breach response, or MFA hardening",
-            28,
+            _greeting_reply(language),
+            24,
         )
 
     concepts = match_defensive_concepts(f"{query} {extra_title}", max_hits=2)
@@ -256,8 +275,9 @@ def handle_chat(
             f"- Severity breakdown: Critical={s['critical']}, High={s['high']}, Medium={s['medium']}, Low={s['low']}, Info={s['info']}."
         )
 
-    # Skip noisy RAG hits for pure greetings so users get an instant friendly reply
+    # Skip noisy RAG hits for pure greetings so users get an instant friendly reply (major & mini AI match)
     if _match_greeting(clean_msg):
+        reply_text = _greeting_reply(detected_lang)
         res = _execute_ai_pipeline(
             user_id=user_id,
             query=clean_msg,
@@ -265,11 +285,9 @@ def handle_chat(
             language=detected_lang,
             passages=[],
             extra_context=extra_ctx,
-            local_explanation=(
-                "Hi! How do I help you today?\n"
-                "Ask me about cyber news, CVEs, CISA KEV, malware families, phishing indicators, data breach defense, or dashboard statistics."
-            ),
+            local_explanation=reply_text,
         )
+        res["is_greeting"] = True
     else:
         res = _execute_ai_pipeline(
             user_id=user_id,
@@ -279,6 +297,7 @@ def handle_chat(
             extra_context=extra_ctx,
             local_explanation=stats_local_expl,
         )
+        res["is_greeting"] = False
     if "error" in res:
         return res
 

@@ -8,6 +8,7 @@ from flask_login import current_user, login_required
 from pydantic import ValidationError
 
 from app.extensions import db, limiter
+from app.i18n.loader import is_rtl, resolve_request_language
 from app.models.intel import (
     BreachReport,
     CVERecord,
@@ -21,6 +22,7 @@ from app.security.audit import log_audit
 from app.security.sanitizers import sanitize_plain_text
 from app.security.validators import SaveReportSchema
 from app.services.exports import build_csv_bytes
+from app.services.i18n_translate import get_report_labels, translate_items
 from app.services.pdf import build_saved_reports_pdf
 
 bp = Blueprint("reports", __name__)
@@ -118,7 +120,33 @@ def api_reports():
         query = query.filter(SavedReport.item_type == item_type)
 
     items = query.order_by(SavedReport.created_at.desc()).all()
-    return jsonify({"items": [i.to_dict() for i in items]})
+    lang = resolve_request_language()
+    serialized = [i.to_dict() for i in items]
+    if lang != "en" and serialized:
+        serialized = translate_items(serialized, ("title", "summary", "notes"), lang)
+    return jsonify({"items": serialized, "language": lang})
+
+
+@bp.route("/reports/print")
+@login_required
+def print_view():
+    """Native browser-rendered printable report view (renders all 17 scripts including Tamil/Hindi/Arabic/CJK cleanly)."""
+    lang = resolve_request_language()
+    items = (
+        SavedReport.query.filter_by(user_id=current_user.id)
+        .filter(SavedReport.deleted_at.is_(None))
+        .order_by(SavedReport.created_at.desc())
+        .all()
+    )
+    localized = translate_items([i.to_dict() for i in items], ("title", "summary", "notes"), lang) if lang != "en" else [i.to_dict() for i in items]
+    return render_template(
+        "modules/reports_print.html",
+        reports=localized,
+        labels=get_report_labels(lang),
+        lang=lang,
+        rtl=is_rtl(lang),
+        user_name=(current_user.profile.full_name if current_user.profile else "") or current_user.email,
+    )
 
 
 @bp.route("/api/reports/<int:report_id>", methods=["PATCH", "DELETE"])
@@ -187,10 +215,11 @@ def api_export_pdf():
         .all()
     )
     user_name = (current_user.profile.full_name if current_user.profile else "") or current_user.email
-    pdf_bytes = build_saved_reports_pdf(user_name, [i.to_dict() for i in items])
-    db.session.add(ExportHistory(user_id=current_user.id, export_type="pdf", module="reports", label="Saved Reports Bundle", item_count=len(items)))
+    lang = resolve_request_language()
+    pdf_bytes = build_saved_reports_pdf(user_name, [i.to_dict() for i in items], language=lang)
+    db.session.add(ExportHistory(user_id=current_user.id, export_type="pdf", module="reports", label=f"Saved Reports Bundle ({lang.upper()})", item_count=len(items)))
     db.session.commit()
-    return send_file(io.BytesIO(pdf_bytes), mimetype="application/pdf", as_attachment=True, download_name="threatvision-saved-reports.pdf")
+    return send_file(io.BytesIO(pdf_bytes), mimetype="application/pdf", as_attachment=True, download_name=f"threatvision-saved-reports-{lang}.pdf")
 
 
 @bp.route("/api/reports/export/csv")
@@ -203,11 +232,13 @@ def api_export_csv():
         .order_by(SavedReport.created_at.desc())
         .all()
     )
+    lang = resolve_request_language()
+    localized = translate_items([i.to_dict() for i in items], ("title", "summary", "notes"), lang) if lang != "en" else [i.to_dict() for i in items]
     rows = [
-        [i.item_type, i.title, i.severity, i.source_name, i.source_url or "", i.notes, "Demo data" if i.is_demo else "Verified"]
-        for i in items
+        [i["item_type"], i["title"], i["severity"], i["source_name"], i.get("source_url") or "", i.get("notes") or "", "Verified"]
+        for i in localized
     ]
     csv_bytes = build_csv_bytes(["type", "title", "severity", "source", "url", "notes", "verification"], rows)
-    db.session.add(ExportHistory(user_id=current_user.id, export_type="csv", module="reports", label="Saved Reports CSV", item_count=len(items)))
+    db.session.add(ExportHistory(user_id=current_user.id, export_type="csv", module="reports", label=f"Saved Reports CSV ({lang.upper()})", item_count=len(items)))
     db.session.commit()
-    return send_file(io.BytesIO(csv_bytes), mimetype="text/csv", as_attachment=True, download_name="threatvision-saved-reports.csv")
+    return send_file(io.BytesIO(csv_bytes), mimetype="text/csv", as_attachment=True, download_name=f"threatvision-saved-reports-{lang}.csv")

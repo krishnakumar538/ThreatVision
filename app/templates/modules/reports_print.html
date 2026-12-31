@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="{{ lang }}" dir="{{ 'rtl' if rtl else 'ltr' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ labels.saved_title }}</title>
+  <style>
+    body { font-family: 'Inter', 'Noto Sans', 'Noto Sans Tamil', 'Noto Sans Devanagari', 'Noto Sans Arabic', system-ui, sans-serif; color: #0F172A; margin: 28px; line-height: 1.55; }
+    h1 { color: #164E9B; margin: 0 0 6px; font-size: 22px; }
+    .meta { color: #64748B; font-size: 12px; margin-bottom: 18px; }
+    .item { border: 1px solid #E2E8F0; border-radius: 10px; padding: 14px 16px; margin-bottom: 12px; page-break-inside: avoid; }
+    .item h2 { margin: 0 0 4px; font-size: 15px; }
+    .bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+    .btn { background: #164E9B; color: #fff; border: none; border-radius: 8px; padding: 8px 14px; font-weight: 600; cursor: pointer; }
+    @media print { .no-print { display: none; } body { margin: 12px; } }
+  </style>
+</head>
+<body>
+  <div class="bar no-print">
+    <a href="{{ url_for('reports.page') }}">← ThreatVision</a>
+    <button type="button" class="btn" onclick="window.print()">Print / Save PDF ({{ lang|upper }})</button>
+  </div>
+  <h1>{{ labels.saved_title }}</h1>
+  <div class="meta">{{ labels.prepared_for }}: {{ user_name }} · {{ labels.items }}: {{ reports|length }} · {{ lang|upper }}</div>
+  {% if not reports %}
+    <p>{{ labels.empty }}</p>
+  {% else %}
+    {% for r in reports %}
+      <div class="item">
+        <h2>{{ loop.index }}. {{ r.title }}</h2>
+        <div class="meta">{{ labels.type }}: {{ r.item_type|upper }} | {{ labels.severity }}: {{ r.severity|upper }} | {{ labels.source }}: {{ r.source_name }}</div>
+        {% if r.summary %}<p style="margin:0 0 6px">{{ r.summary }}</p>{% endif %}
+        {% if r.notes %}<p style="margin:0 0 6px"><strong>{{ labels.notes }}:</strong> {{ r.notes }}</p>{% endif %}
+        {% if r.source_url %}<div class="meta" style="margin:0">{{ labels.reference }}: {{ r.source_url }}</div>{% endif %}
+      </div>
+    {% endfor %}
+  {% endif %}
+</body>
+</html>

@@ -11,7 +11,8 @@ async function loadNews(p = 1) {
   const listEl = document.getElementById('news-list');
   listEl.innerHTML = '<div class="tv-card tv-skeleton" style="height:100px"></div><div class="tv-card tv-skeleton" style="height:100px"></div>';
   try {
-    const data = await apiFetch(`/api/news?page=${page}&per_page=10&q=${encodeURIComponent(q)}&category=${encodeURIComponent(cat)}&severity=${encodeURIComponent(sev)}&source=${encodeURIComponent(src)}`);
+    const lang = document.documentElement.lang || 'en';
+    const data = await apiFetch(`/api/news?page=${page}&per_page=10&lang=${encodeURIComponent(lang)}&q=${encodeURIComponent(q)}&category=${encodeURIComponent(cat)}&severity=${encodeURIComponent(sev)}&source=${encodeURIComponent(src)}`);
     document.getElementById('news-updated').textContent = data.last_updated ? `Last sync: ${fmtDate(data.last_updated)}` : 'Sync pending';
     const srcSel = document.getElementById('news-src');
     if (srcSel.options.length <= 1 && data.sources) {
@@ -31,6 +32,7 @@ async function loadNews(p = 1) {
         <div class="tv-row" style="margin-bottom:6px">
           ${badgeSeverity(it.severity)}
           <span class="tv-chip">${esc(it.category)}</span>
+          ${it.translated_to ? `<span class="tv-chip">Translated (${esc(it.translated_to.toUpperCase())})</span>` : ''}
           ${badgeSource(it.is_demo, it.source_name)}
           <span class="tv-spacer"></span>
           <span class="tv-muted" style="font-size:11.5px">${fmtDate(it.published_at)}</span>

@@ -1,4 +1,4 @@
-"""Module 01: Overview blueprint, real-data auto-sync, and hourly Vercel Cron endpoint."""
+"""Module 01: Overview blueprint, real-data auto-sync, fast refresh, and hourly Vercel Cron endpoint."""
 from __future__ import annotations
 
 import os
@@ -8,13 +8,16 @@ from flask import Blueprint, current_app, jsonify, render_template, request
 from flask_login import login_required
 
 from app.extensions import csrf, limiter
+from app.i18n.loader import resolve_request_language
 from app.security.validators import safe_int
+from app.services.i18n_translate import translate_items
 from app.services.intel.bootstrap import (
     auto_sync_if_stale,
     ensure_default_sources,
     is_news_stale,
     run_hourly_sync,
 )
+from app.services.intel.feeds import sync_rss_news_sources
 from app.services.stats import get_overview_stats
 
 bp = Blueprint("overview", __name__)
@@ -31,21 +34,37 @@ def page():
 @login_required
 def api_overview():
     days = safe_int(request.args.get("days", 30), default=30, min_val=0, max_val=3650)
-    # Always serve verified real intelligence only
+    lang = resolve_request_language()
     auto_sync_if_stale(interval_minutes=60)
     data = get_overview_stats(days=days or None, include_demo=False)
     data["has_demo_data"] = False
+    if lang != "en" and data.get("recent_activity"):
+        data["recent_activity"] = translate_items(data["recent_activity"], ("title",), lang)
+    data["language"] = lang
     return jsonify(data)
 
 
 @bp.route("/api/overview/refresh", methods=["POST"])
 @login_required
-@limiter.limit("4 per minute")
+@limiter.limit("6 per minute")
 def api_refresh():
-    include_heavy = request.args.get("full", "true").lower() != "false"
-    sync_result = run_hourly_sync(include_heavy=include_heavy)
-    stats = get_overview_stats(days=30, include_demo=False)
+    days = safe_int(request.args.get("days", 30), default=30, min_val=0, max_val=3650)
+    lang = resolve_request_language()
+    is_serverless = bool(os.getenv("VERCEL") or os.getenv("VERCEL_ENV"))
+    ensure_default_sources()
+
+    # Keep interactive refresh fast (avoids 10s serverless timeouts on the 35 MB MITRE file)
+    if request.args.get("full", "false").lower() == "true" and not is_serverless:
+        sync_result = run_hourly_sync(include_heavy=True)
+    else:
+        rss_res = sync_rss_news_sources(timeout=5.0 if is_serverless else 8.0, max_retries=1, reindex=not is_serverless)
+        sync_result = {"news_rss": rss_res, "total_inserted": rss_res.get("total_inserted", 0)}
+
+    stats = get_overview_stats(days=days or None, include_demo=False)
     stats["has_demo_data"] = False
+    if lang != "en" and stats.get("recent_activity"):
+        stats["recent_activity"] = translate_items(stats["recent_activity"], ("title",), lang)
+    stats["language"] = lang
     return jsonify({"sync": sync_result, "stats": stats})
 
 
@@ -53,7 +72,7 @@ def api_refresh():
 @csrf.exempt
 @limiter.limit("6 per hour")
 def api_cron_sync():
-    """Hourly Vercel Cron / external scheduler endpoint for real news & intel sync."""
+    """Hourly Vercel Cron / GitHub Actions trigger for real news & intel sync."""
     cron_secret = (os.getenv("CRON_SECRET") or "").strip()
     if cron_secret:
         auth = request.headers.get("Authorization", "")

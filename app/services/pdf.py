@@ -12,6 +12,7 @@ from reportlab.lib.units import cm
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from app.security.sanitizers import escape_html
+from app.services.i18n_translate import get_report_labels, translate_items
 
 PRIMARY_BLUE = colors.HexColor("#164E9B")
 SLATE_DARK = colors.HexColor("#0F172A")
@@ -67,8 +68,10 @@ def _safe_p(text: Any) -> str:
     return escape_html(str(text or ""))
 
 
-def build_saved_reports_pdf(user_name: str, reports: list[dict[str, Any]]) -> bytes:
+def build_saved_reports_pdf(user_name: str, reports: list[dict[str, Any]], *, language: str = "en") -> bytes:
     buf = io.BytesIO()
+    labels = get_report_labels(language)
+    localized = translate_items(reports, ("title", "summary", "notes"), language) if language != "en" else reports
     doc = SimpleDocTemplate(
         buf,
         pagesize=A4,
@@ -76,41 +79,41 @@ def build_saved_reports_pdf(user_name: str, reports: list[dict[str, Any]]) -> by
         rightMargin=1.8 * cm,
         topMargin=1.8 * cm,
         bottomMargin=1.8 * cm,
-        title="ThreatVision Saved Intelligence Reports",
+        title=labels["saved_title"],
     )
     st = _styles()
     now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     story = [
-        Paragraph("ThreatVision: Saved Intelligence Reports", st["title"]),
-        Paragraph(f"Prepared for: {_safe_p(user_name)} &nbsp;|&nbsp; Generated: {now_str} &nbsp;|&nbsp; Items: {len(reports)}", st["subtitle"]),
+        Paragraph(_safe_p(labels["saved_title"]), st["title"]),
+        Paragraph(f"{_safe_p(labels['prepared_for'])}: {_safe_p(user_name)} &nbsp;|&nbsp; {_safe_p(labels['generated'])}: {now_str} &nbsp;|&nbsp; {_safe_p(labels['items'])}: {len(localized)}", st["subtitle"]),
     ]
 
-    if not reports:
-        story.append(Paragraph("No saved reports matched the selected filters.", st["body"]))
+    if not localized:
+        story.append(Paragraph(_safe_p(labels["empty"]), st["body"]))
     else:
-        for idx, r in enumerate(reports, start=1):
-            label = " [DEMO DATA]" if r.get("is_demo") else ""
-            story.append(Paragraph(f"{idx}. {_safe_p(r.get('title'))}{label}", st["h2"]))
+        for idx, r in enumerate(localized, start=1):
+            story.append(Paragraph(f"{idx}. {_safe_p(r.get('title'))}", st["h2"]))
             meta = (
-                f"Type: {_safe_p(r.get('item_type')).upper()} | "
-                f"Severity: {_safe_p(r.get('severity')).upper()} | "
-                f"Source: {_safe_p(r.get('source_name'))}"
+                f"{_safe_p(labels['type'])}: {_safe_p(r.get('item_type')).upper()} | "
+                f"{_safe_p(labels['severity'])}: {_safe_p(r.get('severity')).upper()} | "
+                f"{_safe_p(labels['source'])}: {_safe_p(r.get('source_name'))}"
             )
             story.append(Paragraph(meta, st["meta"]))
             if r.get("summary"):
                 story.append(Paragraph(_safe_p(r.get("summary")), st["body"]))
             if r.get("notes"):
-                story.append(Paragraph(f"<b>Analyst Notes:</b> {_safe_p(r.get('notes'))}", st["body"]))
+                story.append(Paragraph(f"<b>{_safe_p(labels['notes'])}:</b> {_safe_p(r.get('notes'))}", st["body"]))
             if r.get("source_url"):
-                story.append(Paragraph(f"<b>Reference:</b> {_safe_p(r.get('source_url'))}", st["meta"]))
+                story.append(Paragraph(f"<b>{_safe_p(labels['reference'])}:</b> {_safe_p(r.get('source_url'))}", st["meta"]))
             story.append(Spacer(1, 6))
 
     doc.build(story)
     return buf.getvalue()
 
 
-def build_analytics_pdf(stats: dict[str, Any], ai_summary: dict[str, Any] | None = None) -> bytes:
+def build_analytics_pdf(stats: dict[str, Any], ai_summary: dict[str, Any] | None = None, *, language: str = "en") -> bytes:
     buf = io.BytesIO()
+    labels = get_report_labels(language)
     doc = SimpleDocTemplate(
         buf,
         pagesize=A4,
@@ -118,18 +121,18 @@ def build_analytics_pdf(stats: dict[str, Any], ai_summary: dict[str, Any] | None
         rightMargin=1.8 * cm,
         topMargin=1.8 * cm,
         bottomMargin=1.8 * cm,
-        title="ThreatVision Analytics Intelligence Summary",
+        title=labels["analytics_title"],
     )
     st = _styles()
     now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     story = [
-        Paragraph("ThreatVision: Intelligence Analytics Summary", st["title"]),
-        Paragraph(f"Generated: {now_str} &nbsp;|&nbsp; Scope: Defensive Verified &amp; Labeled Intelligence", st["subtitle"]),
+        Paragraph(_safe_p(labels["analytics_title"]), st["title"]),
+        Paragraph(f"{_safe_p(labels['generated'])}: {now_str} &nbsp;|&nbsp; Language: {_safe_p(language.upper())}", st["subtitle"]),
     ]
 
     counts = stats.get("counts", {})
     table_data = [
-        ["Metric", "Count"],
+        [labels["metric"], labels["count"]],
         ["Cyber News Articles", str(counts.get("news", 0))],
         ["Malware Family Profiles", str(counts.get("malware", 0))],
         ["Public Breach Reports", str(counts.get("breaches", 0))],

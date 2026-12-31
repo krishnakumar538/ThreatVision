@@ -1,6 +1,12 @@
-import { apiFetch, esc, renderError } from './core.js';
+import { apiFetch, esc, renderError, toast } from './core.js';
 
 const charts = {};
+const anParams = new URLSearchParams(window.location.search);
+const anDaysSel = document.getElementById('an-days');
+if (anDaysSel && anParams.has('days')) {
+  const wanted = anParams.get('days');
+  if ([...anDaysSel.options].some(o => o.value === wanted)) anDaysSel.value = wanted;
+}
 
 function makeChart(id, cfg) {
   if (!window.Chart) return;
@@ -76,14 +82,24 @@ async function loadAnalytics() {
   }
 }
 
-document.getElementById('an-days').addEventListener('change', loadAnalytics);
+document.getElementById('an-days').addEventListener('change', (e) => {
+  const days = e.currentTarget.value;
+  const label = e.currentTarget.options[e.currentTarget.selectedIndex]?.text || `${days} days`;
+  const url = new URL(window.location.href);
+  url.searchParams.set('days', days);
+  window.history.replaceState({}, '', url.toString());
+  toast(`Updated Analytics: ${label}`);
+  loadAnalytics();
+});
 document.getElementById('an-export-csv').addEventListener('click', () => {
   const days = document.getElementById('an-days').value;
-  window.location.href = `/api/analytics/export/csv?days=${encodeURIComponent(days)}&include_demo=false`;
+  const lang = document.documentElement.lang || 'en';
+  window.location.href = `/api/analytics/export/csv?days=${encodeURIComponent(days)}&lang=${encodeURIComponent(lang)}&include_demo=false`;
 });
 document.getElementById('an-export-pdf').addEventListener('click', () => {
   const days = document.getElementById('an-days').value;
-  window.location.href = `/api/analytics/export/pdf?days=${encodeURIComponent(days)}&include_demo=false`;
+  const lang = document.documentElement.lang || 'en';
+  window.location.href = `/api/analytics/export/pdf?days=${encodeURIComponent(days)}&lang=${encodeURIComponent(lang)}&include_demo=false`;
 });
 
 loadAnalytics();

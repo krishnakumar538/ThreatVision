@@ -7,6 +7,7 @@ from flask import Blueprint, jsonify, render_template, request, send_file
 from flask_login import current_user, login_required
 
 from app.extensions import db, limiter
+from app.i18n.loader import resolve_request_language
 from app.models.workspace import ExportHistory
 from app.security.validators import safe_int
 from app.services.exports import build_csv_bytes
@@ -62,8 +63,9 @@ def api_export_csv():
 def api_export_pdf():
     days = safe_int(request.args.get("days", 30), default=30, min_val=0, max_val=3650)
     include_demo = request.args.get("include_demo", "false").lower() == "true"
+    lang = resolve_request_language()
     data = get_analytics_data(days=days or None, include_demo=include_demo)
-    pdf_bytes = build_analytics_pdf(data)
+    pdf_bytes = build_analytics_pdf(data, language=lang)
     db.session.add(ExportHistory(user_id=current_user.id, export_type="pdf", module="analytics", label=f"Analytics Summary ({days or 'all'}d)", item_count=len(data["counts"])))
     db.session.commit()
     return send_file(
