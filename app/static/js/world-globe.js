@@ -218,20 +218,31 @@ export async function renderFlatWorldMap(container, activeCountries = [], { onCo
     return { ...c, x, y, r };
   });
 
-  // Draw glowing markers
+  // Draw glowing fiery radar hotspot markers
   markers.forEach((m) => {
     const color = SEV_COLORS[m.max_severity] || SEV_COLORS.info;
-    // Soft outer halo
+    const glow = ctx.createRadialGradient(m.x, m.y, m.r * 0.3, m.x, m.y, m.r * 3.4);
+    glow.addColorStop(0, `${color}CC`);
+    glow.addColorStop(0.45, `${color}55`);
+    glow.addColorStop(1, `${color}00`);
     ctx.beginPath();
-    ctx.arc(m.x, m.y, m.r * 2.1, 0, Math.PI * 2);
-    ctx.fillStyle = `${color}40`;
+    ctx.arc(m.x, m.y, m.r * 3.4, 0, Math.PI * 2);
+    ctx.fillStyle = glow;
     ctx.fill();
-    // Solid dot with crisp white ring
+
+    // Crisp beacon ring
     ctx.beginPath();
-    ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+    ctx.arc(m.x, m.y, m.r * 1.45, 0, Math.PI * 2);
+    ctx.strokeStyle = `${color}AA`;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    // Solid core with bright white center rim
+    ctx.beginPath();
+    ctx.arc(m.x, m.y, m.r * 0.85, 0, Math.PI * 2);
     ctx.fillStyle = color;
     ctx.fill();
-    ctx.lineWidth = 1.4;
+    ctx.lineWidth = 1.5;
     ctx.strokeStyle = '#FFFFFF';
     ctx.stroke();
   });

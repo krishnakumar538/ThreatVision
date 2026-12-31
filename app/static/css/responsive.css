@@ -133,6 +133,30 @@
     padding: 6px 8px;
     font-size: 11.5px;
   }
+  .tv-global-search,
+  .tv-topbar-avatar {
+    display: none;
+  }
+  .tv-ov-hero {
+    padding: 16px;
+  }
+  .tv-ov-hero-title {
+    font-size: 21px;
+  }
+  .tv-ov-hero-right {
+    align-items: flex-start;
+    width: 100%;
+  }
+  .tv-sev-layout {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+  .tv-sev-legend {
+    width: 100%;
+  }
+  .tv-kpi-rich {
+    grid-template-columns: auto 1fr 56px;
+  }
 
   /* Prevent iOS Safari zoom when focusing inputs */
   .tv-input,

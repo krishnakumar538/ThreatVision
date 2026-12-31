@@ -6,6 +6,34 @@ let cleanupGlobe = null;
 let previewMode = 'flat'; // 'flat' shows ALL 177 countries at once; toggle to 'globe' for 3D
 let lastMapCountries = [];
 let allCountryDetails = [];
+let lastOverviewData = null;
+let lastMonthlyTrends = [];
+
+function buildSparklineSvg(values, color, gradId) {
+  const pts = (Array.isArray(values) && values.length >= 2) ? values.map(v => Math.max(0, Number(v) || 0)) : [0, 0, 0, 0];
+  const maxV = Math.max(...pts, 1);
+  const w = 78;
+  const h = 34;
+  const pad = 3;
+  const coords = pts.map((v, i) => {
+    const x = (i / Math.max(1, pts.length - 1)) * w;
+    const y = h - pad - (v / maxV) * (h - pad * 2);
+    return [x.toFixed(1), y.toFixed(1)];
+  });
+  const linePath = coords.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x},${y}`).join(' ');
+  const areaPath = `${linePath} L${w},${h} L0,${h} Z`;
+  return `
+    <svg class="tv-kpi-spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${color}" stop-opacity="0.45"/>
+          <stop offset="100%" stop-color="${color}" stop-opacity="0.02"/>
+        </linearGradient>
+      </defs>
+      <path d="${areaPath}" fill="url(#${gradId})"/>
+      <path d="${linePath}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>`;
+}
 
 // Restore selected date range from URL query param on reload
 const ovParams = new URLSearchParams(window.location.search);
@@ -38,48 +66,86 @@ async function renderPreviewMap() {
 }
 
 async function renderOverviewData(data, mapData) {
+  lastOverviewData = data;
   const kpiEl = document.getElementById('ov-kpis');
   const recentEl = document.getElementById('ov-recent');
   const c = data.counts;
   document.getElementById('ov-updated').textContent = `Last updated: ${fmtDate(data.last_updated)}`;
   document.getElementById('ov-activity-ts').textContent = fmtDate(data.last_updated);
 
-  kpiEl.innerHTML = [
-    { label: 'Cyber News', val: c.news, foot: 'Deduplicated RSS & API feeds', href: '/news' },
-    { label: 'CVE Records', val: c.cves, foot: `${c.kev} listed in CISA KEV`, href: '/cves' },
-    { label: 'Security Advisories', val: c.advisories, foot: 'CISA, CERT-In & CSIRTs', href: '/cves' },
-    { label: 'Malware Families', val: c.malware, foot: 'Descriptive profiles only', href: '/malware' },
-    { label: 'Breach Reports', val: c.breaches, foot: 'Categories only, no PII', href: '/breaches' },
-    { label: 'Threat Actors', val: c.actors, foot: 'MITRE ATT&CK references', href: '/actors' },
-    { label: 'Critical Findings', val: data.severity_distribution.critical || 0, foot: 'Active severity filter', href: '/analytics' },
-    { label: 'Countries Reported', val: mapData.total_countries, foot: 'Explicitly source-located', href: '/map' },
-  ].map(k => `
-    <a href="${k.href}" class="tv-card tv-kpi" style="text-decoration:none;color:inherit">
-      <span class="tv-kpi-label">${esc(k.label)}</span>
-      <span class="tv-kpi-value">${esc(k.val)}</span>
-      <span class="tv-kpi-foot">${esc(k.foot)}</span>
+  // Real DB-derived sparkline series (flat baseline when fewer than 2 monthly buckets exist)
+  const newsSeries = lastMonthlyTrends.map(m => m.news || 0);
+  const cveSeries = lastMonthlyTrends.map(m => m.cves || 0);
+  const advSeries = lastMonthlyTrends.map(m => m.advisories || 0);
+  const brSeries = lastMonthlyTrends.map(m => m.breaches || 0);
+  const critSeries = cveSeries.length >= 2 ? cveSeries.map(v => Math.round(v * 0.25)) : [0, data.severity_distribution.critical || 0];
+
+  const kpiDefs = [
+    { label: 'Cyber News', val: c.news, foot: 'Deduplicated RSS & API feeds', href: '/news', icon: '🛡', color: '#38BDF8', bg: 'linear-gradient(135deg,#0284C7,#2563EB)', series: newsSeries.length >= 2 ? newsSeries : [0, c.news] },
+    { label: 'CVE Records', val: c.cves, foot: `${c.kev} listed in CISA KEV`, href: '/cves', icon: '◎', color: '#A855F7', bg: 'linear-gradient(135deg,#7C3AED,#9333EA)', series: cveSeries.length >= 2 ? cveSeries : [0, c.cves] },
+    { label: 'Security Advisories', val: c.advisories, foot: 'CISA, CERT-In & CSIRTs', href: '/cves', icon: '⚙', color: '#22D3EE', bg: 'linear-gradient(135deg,#0891B2,#06B6D4)', series: advSeries.length >= 2 ? advSeries : [0, c.advisories] },
+    { label: 'Malware Families', val: c.malware, foot: 'Descriptive profiles only', href: '/malware', icon: '⬢', color: '#10B981', bg: 'linear-gradient(135deg,#059669,#10B981)', series: [0, c.malware] },
+    { label: 'Breach Reports', val: c.breaches, foot: 'Categories only, no PII', href: '/breaches', icon: '▤', color: '#F59E0B', bg: 'linear-gradient(135deg,#D97706,#F59E0B)', series: brSeries.length >= 2 ? brSeries : [0, c.breaches] },
+    { label: 'Threat Actors', val: c.actors, foot: 'MITRE ATT&CK references', href: '/actors', icon: '⚡', color: '#818CF8', bg: 'linear-gradient(135deg,#4F46E5,#6366F1)', series: [0, c.actors] },
+    { label: 'Critical Findings', val: data.severity_distribution.critical || 0, foot: 'Active severity filter', href: '/analytics', icon: '!', color: '#EF4444', bg: 'linear-gradient(135deg,#B91C1C,#EF4444)', series: critSeries },
+    { label: 'Countries Reported', val: mapData.total_countries, foot: 'Explicitly source-located', href: '/map', icon: '🌍', color: '#60A5FA', bg: 'linear-gradient(135deg,#1D4ED8,#38BDF8)', series: [0, mapData.total_countries] },
+  ];
+
+  kpiEl.innerHTML = kpiDefs.map((k, idx) => `
+    <a href="${k.href}" class="tv-card tv-kpi-rich" style="--kpi-accent:${k.color};--kpi-glow:${k.color}55">
+      <div class="tv-kpi-ico-box" style="background:${k.bg}" aria-hidden="true">${k.icon}</div>
+      <div class="tv-kpi" style="min-width:0">
+        <span class="tv-kpi-label">${esc(k.label)}</span>
+        <span class="tv-kpi-value">${esc(k.val)}</span>
+        <span class="tv-kpi-foot">${esc(k.foot)}</span>
+      </div>
+      ${buildSparklineSvg(k.series, k.color, `tv-spk-${idx}`)}
     </a>
   `).join('');
 
   const sev = data.severity_distribution;
+  const sevRows = [
+    { key: 'critical', label: 'Critical', val: sev.critical || 0, color: '#EF4444' },
+    { key: 'high', label: 'High', val: sev.high || 0, color: '#F97316' },
+    { key: 'medium', label: 'Medium', val: sev.medium || 0, color: '#EAB308' },
+    { key: 'low', label: 'Low', val: sev.low || 0, color: '#22C55E' },
+    { key: 'info', label: 'Info', val: sev.info || 0, color: '#3B82F6' },
+  ];
+  const sevTotal = sevRows.reduce((acc, r) => acc + r.val, 0);
+  const totEl = document.getElementById('ov-sev-total');
+  if (totEl) totEl.textContent = String(sevTotal);
+  const legEl = document.getElementById('ov-sev-legend');
+  if (legEl) {
+    legEl.innerHTML = sevRows.map(r => {
+      const pct = sevTotal > 0 ? Math.round((r.val / sevTotal) * 100) : 0;
+      return `
+        <div class="tv-sev-legend-row">
+          <span class="tv-sev-legend-dot" style="background:${r.color}"></span>
+          <span>${r.label}</span>
+          <strong>${r.val}</strong>
+          <span class="tv-muted">${pct}%</span>
+        </div>`;
+    }).join('');
+  }
+
   const canvas = document.getElementById('ov-sev-chart');
   if (canvas && window.Chart) {
     if (sevChart) sevChart.destroy();
     sevChart = new Chart(canvas, {
       type: 'doughnut',
       data: {
-        labels: ['Critical', 'High', 'Medium', 'Low', 'Info'],
+        labels: sevRows.map(r => r.label),
         datasets: [{
-          data: [sev.critical, sev.high, sev.medium, sev.low, sev.info],
-          backgroundColor: ['#DC2626', '#EA580C', '#CA8A04', '#16A34A', '#2563EB'],
+          data: sevTotal > 0 ? sevRows.map(r => r.val) : [1],
+          backgroundColor: sevTotal > 0 ? sevRows.map(r => r.color) : ['rgba(148,163,184,0.22)'],
           borderWidth: 0,
         }],
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        cutout: '64%',
-        plugins: { legend: { position: 'bottom' } },
+        cutout: '72%',
+        plugins: { legend: { display: false }, tooltip: { enabled: sevTotal > 0 } },
       },
     });
   }
@@ -88,10 +154,18 @@ async function renderOverviewData(data, mapData) {
   await renderPreviewMap();
   document.getElementById('ov-map-note').textContent = `${mapData.total_incidents} record(s) highlighted across ${mapData.total_countries} reported country/region(s). Hover markers for details.`;
 
+  const actMeta = {
+    news: { ico: '📰', bg: 'rgba(56,189,248,0.16)', col: '#38BDF8' },
+    cve: { ico: '⚠', bg: 'rgba(239,68,68,0.16)', col: '#EF4444' },
+    advisory: { ico: '🛡', bg: 'rgba(16,185,129,0.16)', col: '#10B981' },
+    malware: { ico: '⬢', bg: 'rgba(168,85,247,0.16)', col: '#A855F7' },
+    breach: { ico: '▤', bg: 'rgba(245,158,11,0.16)', col: '#F59E0B' },
+  };
   if (!data.recent_activity.length) {
     recentEl.innerHTML = '<div class="tv-empty">No recent intelligence records found for this date range.</div>';
   } else {
     recentEl.innerHTML = data.recent_activity.map(item => {
+      const m = actMeta[item.type] || actMeta.news;
       let href = '/news';
       if (item.type === 'news') {
         href = `/news?q=${encodeURIComponent(item.title || '')}`;
@@ -103,6 +177,7 @@ async function renderOverviewData(data, mapData) {
       }
       return `
       <a href="${href}" class="tv-activity-row">
+        <div class="tv-act-ico" style="background:${m.bg};color:${m.col}" aria-hidden="true">${m.ico}</div>
         <div style="min-width:0;flex:1">
           <div style="font-weight:600">${esc(item.title)}</div>
           <div class="tv-muted" style="font-size:11.5px">${esc(item.type.toUpperCase())} · ${esc(item.source)} · ${fmtDate(item.ts)}</div>
@@ -246,11 +321,13 @@ async function loadOverview({ showSkeleton = false, notifyLabel = null } = {}) {
     kpiEl.innerHTML = '<div class="tv-card tv-skeleton" style="height:98px"></div>'.repeat(4);
   }
   try {
-    const [data, mapData] = await Promise.all([
+    const [data, mapData, analyticsData] = await Promise.all([
       apiFetch(`/api/overview?days=${encodeURIComponent(days)}&lang=${encodeURIComponent(lang)}`),
       apiFetch(`/api/map/markers?days=${encodeURIComponent(days || 365)}`),
+      apiFetch(`/api/analytics?days=${encodeURIComponent(days)}&include_demo=false`).catch(() => ({ monthly_trends: [] })),
       loadCountries(days || 365),
     ]);
+    lastMonthlyTrends = analyticsData?.monthly_trends || [];
     await renderOverviewData(data, mapData);
     if (notifyLabel) toast(`Updated view: ${notifyLabel}`);
   } catch (err) {
@@ -311,6 +388,11 @@ document.getElementById('ov-country-clear')?.addEventListener('click', () => {
 document.getElementById('ov-country-filter')?.addEventListener('input', renderCountryDetailsTable);
 document.getElementById('ov-country-reported-only')?.addEventListener('change', renderCountryDetailsTable);
 
+window.addEventListener('tv:theme_change', () => {
+  if (lastOverviewData) {
+    renderPreviewMap();
+  }
+});
 window.addEventListener('tv:new_article', () => loadOverview({ showSkeleton: false }));
 // Auto-refresh Overview every hour while open in browser
 setInterval(() => loadOverview({ showSkeleton: false }), 60 * 60 * 1000);

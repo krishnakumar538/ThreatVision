@@ -190,13 +190,40 @@ export function initShell() {
     });
   }
 
-  // Topbar theme toggle
+  // Topbar global search (Ctrl + K)
+  const gForm = document.getElementById('tv-global-search-form');
+  const gInput = document.getElementById('tv-global-search-input');
+  if (gForm && gInput) {
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        gInput.focus();
+        gInput.select();
+      }
+    });
+    gForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const q = gInput.value.trim();
+      if (!q) return;
+      if (/^CVE-\d{4}-\d{4,}$/i.test(q)) {
+        window.location.href = `/cves?q=${encodeURIComponent(q.toUpperCase())}`;
+      } else {
+        window.location.href = `/news?q=${encodeURIComponent(q)}`;
+      }
+    });
+  }
+
+  // Topbar bright / dark mode toggle
   const themeBtn = document.getElementById('tv-theme-toggle');
+  const themeIcon = document.getElementById('tv-theme-icon');
   if (themeBtn) {
     themeBtn.addEventListener('click', async () => {
       const cur = document.documentElement.getAttribute('data-theme') || 'light';
       const next = cur === 'dark' ? 'light' : 'dark';
       document.documentElement.setAttribute('data-theme', next);
+      if (themeIcon) themeIcon.textContent = next === 'dark' ? '☀' : '☾';
+      window.dispatchEvent(new CustomEvent('tv:theme_change', { detail: { theme: next } }));
+      toast(next === 'dark' ? 'Dark SOC mode enabled.' : 'Bright mode enabled.');
       try {
         await apiFetch('/api/settings/preferences', { method: 'PATCH', body: { theme: next } });
       } catch (_) {}
