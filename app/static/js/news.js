@@ -5,6 +5,7 @@ let page = 1;
 async function loadNews(p = 1) {
   page = p;
   const q = document.getElementById('news-q').value.trim();
+  const country = (document.getElementById('news-country')?.value || '').trim();
   const cat = document.getElementById('news-cat').value;
   const sev = document.getElementById('news-sev').value;
   const src = document.getElementById('news-src').value;
@@ -12,7 +13,11 @@ async function loadNews(p = 1) {
   listEl.innerHTML = '<div class="tv-card tv-skeleton" style="height:100px"></div><div class="tv-card tv-skeleton" style="height:100px"></div>';
   try {
     const lang = document.documentElement.lang || 'en';
-    const data = await apiFetch(`/api/news?page=${page}&per_page=10&lang=${encodeURIComponent(lang)}&q=${encodeURIComponent(q)}&category=${encodeURIComponent(cat)}&severity=${encodeURIComponent(sev)}&source=${encodeURIComponent(src)}`);
+    const data = await apiFetch(`/api/news?page=${page}&per_page=10&lang=${encodeURIComponent(lang)}&q=${encodeURIComponent(q)}&country=${encodeURIComponent(country)}&category=${encodeURIComponent(cat)}&severity=${encodeURIComponent(sev)}&source=${encodeURIComponent(src)}`);
+    const cList = document.getElementById('news-country-list');
+    if (cList && !cList.options.length && data.countries) {
+      cList.innerHTML = data.countries.map(c => `<option value="${esc(c.name)}">${esc(c.code)}</option>`).join('');
+    }
     document.getElementById('news-updated').textContent = data.last_updated ? `Last sync: ${fmtDate(data.last_updated)}` : 'Sync pending';
     const srcSel = document.getElementById('news-src');
     if (srcSel.options.length <= 1 && data.sources) {
@@ -74,6 +79,7 @@ async function loadNews(p = 1) {
 
 document.getElementById('news-search-btn').addEventListener('click', () => loadNews(1));
 document.getElementById('news-q').addEventListener('keydown', (e) => { if (e.key === 'Enter') loadNews(1); });
+document.getElementById('news-country')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') loadNews(1); });
 document.getElementById('news-refresh-btn').addEventListener('click', async (e) => {
   const btn = e.currentTarget;
   btn.disabled = true; btn.textContent = 'Syncing...';
@@ -86,8 +92,13 @@ document.getElementById('news-refresh-btn').addEventListener('click', async (e) 
 window.addEventListener('tv:new_article', () => loadNews(1));
 // Auto-refresh live news every 1 hour while the page stays open
 setInterval(() => loadNews(1), 60 * 60 * 1000);
-const initialNewsQ = new URLSearchParams(window.location.search).get('q');
+const initNewsParams = new URLSearchParams(window.location.search);
+const initialNewsQ = initNewsParams.get('q');
+const initialNewsCountry = initNewsParams.get('country');
 if (initialNewsQ) {
   document.getElementById('news-q').value = initialNewsQ;
+}
+if (initialNewsCountry && document.getElementById('news-country')) {
+  document.getElementById('news-country').value = initialNewsCountry;
 }
 loadNews(1);

@@ -19,7 +19,7 @@ from app.models.intel import (
 )
 from app.models.phishing import AnalyticsSnapshot
 from app.models.source import Source
-from app.services.countries import get_country_coords
+from app.services.countries import COUNTRY_CENTROIDS, get_country_coords
 
 
 def _cutoff(days: int | None) -> datetime | None:
@@ -279,6 +279,65 @@ def get_map_markers(
         "incidents": items,
         "total_incidents": len(items),
         "total_countries": len(countries_out),
+        "last_updated": utcnow().isoformat(),
+    }
+
+
+def get_all_country_details(*, days: int | None = 365, include_demo: bool = False) -> dict:
+    """Return every tracked country with exact DB-derived category & severity counts (never fabricated)."""
+    map_data = get_map_markers(days=days, include_demo=include_demo)
+    by_code = {c["country_code"]: c for c in map_data["countries"]}
+
+    all_rows = []
+    for code, meta in COUNTRY_CENTROIDS.items():
+        name = str(meta["name"])
+        hit = by_code.get(code)
+        cats = (hit or {}).get("categories", {})
+        sevs = (hit or {}).get("severities", {})
+        total = int((hit or {}).get("count", 0))
+        all_rows.append(
+            {
+                "country_code": code,
+                "country_name": name,
+                "lat": float(meta["lat"]),
+                "lon": float(meta["lon"]),
+                "total": total,
+                "news": int(cats.get("news", 0)),
+                "advisories": int(cats.get("advisory", 0)),
+                "breaches": int(cats.get("breach", 0)),
+                "malware": int(cats.get("malware", 0)),
+                "actors": int(cats.get("actor", 0)),
+                "max_severity": (hit or {}).get("max_severity", "info") if total else "none",
+                "severities": sevs,
+            }
+        )
+
+    # Include any extra country codes present in DB outside static centroid map
+    for code, hit in by_code.items():
+        if code not in COUNTRY_CENTROIDS:
+            cats = hit.get("categories", {})
+            all_rows.append(
+                {
+                    "country_code": code,
+                    "country_name": hit["country_name"],
+                    "lat": hit["lat"],
+                    "lon": hit["lon"],
+                    "total": int(hit["count"]),
+                    "news": int(cats.get("news", 0)),
+                    "advisories": int(cats.get("advisory", 0)),
+                    "breaches": int(cats.get("breach", 0)),
+                    "malware": int(cats.get("malware", 0)),
+                    "actors": int(cats.get("actor", 0)),
+                    "max_severity": hit.get("max_severity", "info"),
+                    "severities": hit.get("severities", {}),
+                }
+            )
+
+    all_rows.sort(key=lambda r: (-r["total"], r["country_name"]))
+    return {
+        "countries": all_rows,
+        "total_countries": len(all_rows),
+        "reported_countries": sum(1 for r in all_rows if r["total"] > 0),
         "last_updated": utcnow().isoformat(),
     }
 

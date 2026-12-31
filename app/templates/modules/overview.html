@@ -16,6 +16,17 @@
   <button id="ov-refresh" class="tv-btn tv-btn-primary tv-btn-sm" type="button">↻ Refresh Feeds</button>
 </div>
 
+<div class="tv-card" style="margin-bottom:16px">
+  <form id="ov-country-news-form" class="tv-row" style="gap:10px;align-items:center">
+    <label for="ov-country-input" style="font-weight:700;font-size:13px;white-space:nowrap">Country News Search</label>
+    <input id="ov-country-input" list="ov-country-datalist" class="tv-input" type="search" placeholder="Search country name (e.g. India, United States, Germany, Japan)..." style="flex:1;min-width:200px">
+    <datalist id="ov-country-datalist"></datalist>
+    <button type="submit" class="tv-btn tv-btn-primary tv-btn-sm">Find Cyber News</button>
+    <button id="ov-country-clear" type="button" class="tv-btn tv-btn-sm" hidden>Clear</button>
+  </form>
+  <div id="ov-country-news-box" style="margin-top:12px" hidden></div>
+</div>
+
 <div id="ov-kpis" class="tv-grid tv-grid-4" style="margin-bottom:16px">
   <div class="tv-card tv-skeleton" style="height:98px"></div>
   <div class="tv-card tv-skeleton" style="height:98px"></div>
@@ -45,12 +56,28 @@
   </div>
 </div>
 
-<div class="tv-card">
+<div class="tv-card" style="margin-bottom:16px">
   <div class="tv-card-header">
     <h2 class="tv-card-title">Recent Intelligence Activity</h2>
     <span class="tv-muted" id="ov-activity-ts">—</span>
   </div>
   <div id="ov-recent" class="tv-stack"></div>
+</div>
+
+<div class="tv-card">
+  <div class="tv-card-header">
+    <div>
+      <h2 class="tv-card-title">All Country Details</h2>
+      <div class="tv-muted" id="ov-countries-summary" style="font-size:12px">Database-derived counts only — never fabricated.</div>
+    </div>
+    <div class="tv-row" style="gap:8px">
+      <input id="ov-country-filter" class="tv-input" type="search" placeholder="Filter country..." style="width:170px;padding:6px 10px;font-size:12.5px">
+      <label class="tv-row tv-muted" style="font-size:12px">
+        <input id="ov-country-reported-only" type="checkbox"> Reported only
+      </label>
+    </div>
+  </div>
+  <div id="ov-countries-table" class="tv-table-wrap"></div>
 </div>
 {% endblock %}
 {% block scripts %}

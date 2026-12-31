@@ -18,7 +18,7 @@ from app.services.intel.bootstrap import (
     run_hourly_sync,
 )
 from app.services.intel.feeds import sync_rss_news_sources
-from app.services.stats import get_overview_stats
+from app.services.stats import get_all_country_details, get_overview_stats
 
 bp = Blueprint("overview", __name__)
 
@@ -42,6 +42,13 @@ def api_overview():
         data["recent_activity"] = translate_items(data["recent_activity"], ("title",), lang)
     data["language"] = lang
     return jsonify(data)
+
+
+@bp.route("/api/overview/countries")
+@login_required
+def api_countries():
+    days = safe_int(request.args.get("days", 365), default=365, min_val=0, max_val=3650)
+    return jsonify(get_all_country_details(days=days or None, include_demo=False))
 
 
 @bp.route("/api/overview/refresh", methods=["POST"])

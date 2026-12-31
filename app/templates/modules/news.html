@@ -4,6 +4,8 @@
 {% block content %}
 <div class="tv-toolbar">
   <input id="news-q" class="tv-input" type="search" placeholder="Search headlines, summaries, sources...">
+  <input id="news-country" list="news-country-list" class="tv-input" type="search" placeholder="Country (e.g. India, US)..." style="max-width:190px">
+  <datalist id="news-country-list"></datalist>
   <select id="news-cat" class="tv-select">
     <option value="all">All categories</option>
     <option value="vulnerability">Vulnerability</option>

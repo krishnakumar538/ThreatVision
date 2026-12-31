@@ -209,3 +209,22 @@ def test_floating_ai_chat_widget_and_greeting(client, users):
     print_ta = client.get("/reports/print?lang=ta")
     assert print_ta.status_code == 200
     assert "சேமித்த நுண்ணறிவு அறிக்கைகள்".encode("utf-8") in print_ta.data
+
+
+def test_country_news_search_and_all_country_details(client, users, sample_intel):
+    login_client(client, "alice@threatvision.test", "StrongPass!2026")
+    ov_html = client.get("/overview").data.decode("utf-8")
+    assert "ov-country-input" in ov_html
+    assert "ov-countries-table" in ov_html
+
+    res = client.get("/api/overview/countries")
+    assert res.status_code == 200
+    assert res.json["total_countries"] >= 25
+    us = next(c for c in res.json["countries"] if c["country_code"] == "US")
+    assert us["news"] == 1
+
+    # Search by country name or ISO code
+    by_name = client.get("/api/news?country=United%20States")
+    assert by_name.status_code == 200 and by_name.json["total"] == 1
+    by_code = client.get("/api/news?country=US")
+    assert by_code.status_code == 200 and by_code.json["total"] == 1

@@ -9,6 +9,7 @@ from app.i18n.loader import resolve_request_language
 from app.models.intel import CyberNews
 from app.models.source import Source
 from app.security.validators import validate_pagination
+from app.services.countries import COUNTRY_CENTROIDS
 from app.services.i18n_translate import translate_items
 from app.services.intel.bootstrap import auto_sync_if_stale, ensure_default_sources
 from app.services.intel.feeds import sync_rss_news_sources
@@ -28,6 +29,7 @@ def api_list():
     auto_sync_if_stale(interval_minutes=60)
     page_num, per_page = validate_pagination(request.args)
     q = (request.args.get("q") or "").strip()
+    country = (request.args.get("country") or "").strip()
     category = (request.args.get("category") or "").strip().lower()
     severity = (request.args.get("severity") or "").strip().lower()
     source = (request.args.get("source") or "").strip()
@@ -36,6 +38,23 @@ def api_list():
     if q:
         like = f"%{q}%"
         query = query.filter((CyberNews.title.ilike(like)) | (CyberNews.summary.ilike(like)) | (CyberNews.source_name.ilike(like)))
+    if country:
+        # Resolve code or name (e.g. "IN" -> "India") and match explicit country fields OR mention in article text
+        cc_upper = country.upper()
+        matched_name = str(COUNTRY_CENTROIDS[cc_upper]["name"]) if cc_upper in COUNTRY_CENTROIDS else country
+        matched_code = cc_upper if cc_upper in COUNTRY_CENTROIDS else next(
+            (k for k, v in COUNTRY_CENTROIDS.items() if str(v["name"]).lower() == country.lower()),
+            cc_upper if len(country) <= 3 else "",
+        )
+        c_like = f"%{matched_name}%"
+        cond = (
+            (CyberNews.country_name.ilike(c_like))
+            | (CyberNews.title.ilike(c_like))
+            | (CyberNews.summary.ilike(c_like))
+        )
+        if matched_code:
+            cond = cond | (CyberNews.country_code == matched_code)
+        query = query.filter(cond)
     if category and category != "all":
         query = query.filter(CyberNews.category == category)
     if severity and severity != "all":
@@ -60,6 +79,10 @@ def api_list():
             "pages": pag.pages,
             "per_page": per_page,
             "sources": sorted(sources),
+            "countries": sorted(
+                [{"code": k, "name": str(v["name"])} for k, v in COUNTRY_CENTROIDS.items()],
+                key=lambda x: x["name"],
+            ),
             "language": lang,
             "last_updated": last_sync.isoformat() if last_sync else None,
         }

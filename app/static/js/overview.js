@@ -1,10 +1,11 @@
-import { apiFetch, badgeSeverity, badgeSource, esc, fmtDate, renderError, toast } from './core.js';
+import { apiFetch, badgeSeverity, badgeSource, esc, fmtDate, openAiExplainModal, renderError, safeUrl, toast } from './core.js';
 import { renderFlatWorldMap, renderThreeWorldGlobe } from './world-globe.js';
 
 let sevChart = null;
 let cleanupGlobe = null;
 let previewMode = 'flat'; // 'flat' shows ALL 177 countries at once; toggle to 'globe' for 3D
 let lastMapCountries = [];
+let allCountryDetails = [];
 
 // Restore selected date range from URL query param on reload
 const ovParams = new URLSearchParams(window.location.search);
@@ -113,6 +114,129 @@ async function renderOverviewData(data, mapData) {
   }
 }
 
+function renderCountryDetailsTable() {
+  const wrap = document.getElementById('ov-countries-table');
+  if (!wrap) return;
+  const q = (document.getElementById('ov-country-filter')?.value || '').trim().toLowerCase();
+  const reportedOnly = !!document.getElementById('ov-country-reported-only')?.checked;
+  const rows = allCountryDetails.filter(c => {
+    if (reportedOnly && c.total === 0) return false;
+    if (q && !c.country_name.toLowerCase().includes(q) && !c.country_code.toLowerCase().includes(q)) return false;
+    return true;
+  });
+  if (!rows.length) {
+    wrap.innerHTML = '<div class="tv-empty">No countries matched the current filter.</div>';
+    return;
+  }
+  wrap.innerHTML = `
+    <table class="tv-table">
+      <thead>
+        <tr>
+          <th>Country</th>
+          <th>Total</th>
+          <th>News</th>
+          <th>Advisories</th>
+          <th>Breaches</th>
+          <th>Malware</th>
+          <th>Actors</th>
+          <th>Severity</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${rows.map(c => `
+          <tr>
+            <td><strong>${esc(c.country_name)}</strong> <span class="tv-chip tv-mono">${esc(c.country_code)}</span></td>
+            <td><strong>${c.total}</strong></td>
+            <td>${c.news}</td>
+            <td>${c.advisories}</td>
+            <td>${c.breaches}</td>
+            <td>${c.malware}</td>
+            <td>${c.actors}</td>
+            <td>${c.total > 0 ? badgeSeverity(c.max_severity) : '<span class="tv-muted" style="font-size:11.5px">No reports</span>'}</td>
+            <td style="white-space:nowrap">
+              <button type="button" class="tv-btn tv-btn-sm" data-cnews="${esc(c.country_name)}">Cyber News</button>
+              <a class="tv-btn tv-btn-sm tv-btn-ghost" href="/news?country=${encodeURIComponent(c.country_name)}">Open ↗</a>
+            </td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+  wrap.querySelectorAll('[data-cnews]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const inp = document.getElementById('ov-country-input');
+      if (inp) inp.value = btn.dataset.cnews;
+      searchCountryNews(btn.dataset.cnews);
+      document.getElementById('ov-country-news-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  });
+}
+
+async function searchCountryNews(countryQuery) {
+  const q = String(countryQuery || '').trim();
+  const box = document.getElementById('ov-country-news-box');
+  const clearBtn = document.getElementById('ov-country-clear');
+  if (!box) return;
+  if (!q) {
+    box.hidden = true;
+    if (clearBtn) clearBtn.hidden = true;
+    return;
+  }
+  box.hidden = false;
+  if (clearBtn) clearBtn.hidden = false;
+  box.innerHTML = '<div class="tv-skeleton" style="height:64px"></div>';
+  try {
+    const lang = document.documentElement.lang || 'en';
+    const data = await apiFetch(`/api/news?country=${encodeURIComponent(q)}&per_page=8&lang=${encodeURIComponent(lang)}`);
+    if (!data.items.length) {
+      box.innerHTML = `<div class="tv-empty" style="padding:18px">No verified cyber news currently mentions <strong>${esc(q)}</strong>. <a href="/news">Browse all cyber news →</a></div>`;
+      return;
+    }
+    box.innerHTML = `
+      <div class="tv-row" style="justify-content:space-between;margin-bottom:8px">
+        <span style="font-weight:700;font-size:13px">${data.total} cyber news article(s) matching "${esc(q)}"</span>
+        <a class="tv-btn tv-btn-sm" href="/news?country=${encodeURIComponent(q)}">View all in Cyber News →</a>
+      </div>
+      <div class="tv-stack" style="gap:8px">
+        ${data.items.map(it => `
+          <div style="border:1px solid var(--tv-border);border-radius:8px;padding:10px 12px;background:var(--tv-surface-subtle)">
+            <div class="tv-row" style="margin-bottom:4px">
+              ${badgeSeverity(it.severity)}
+              ${badgeSource(it.is_demo, it.source_name)}
+              ${it.translated_to ? `<span class="tv-chip">${esc(it.translated_to.toUpperCase())}</span>` : ''}
+              <span class="tv-spacer"></span>
+              <span class="tv-muted" style="font-size:11px">${fmtDate(it.published_at)}</span>
+            </div>
+            <div style="font-weight:600;margin-bottom:4px"><a href="${safeUrl(it.url)}" target="_blank" rel="noopener noreferrer">${esc(it.title)}</a></div>
+            <div class="tv-muted" style="font-size:12px;margin-bottom:6px">${esc((it.summary || '').slice(0, 180))}</div>
+            <button type="button" class="tv-btn tv-btn-ai tv-btn-sm" data-c-ai="${it.id}" data-title="${esc(it.title)}">✦ Explain with AI</button>
+          </div>
+        `).join('')}
+      </div>
+    `;
+    box.querySelectorAll('[data-c-ai]').forEach(b => b.addEventListener('click', () => openAiExplainModal('news', b.dataset.cAi, b.dataset.title)));
+  } catch (err) {
+    renderError(box, err.message, () => searchCountryNews(q));
+  }
+}
+
+async function loadCountries(days) {
+  try {
+    const res = await apiFetch(`/api/overview/countries?days=${encodeURIComponent(days || 365)}`);
+    allCountryDetails = res.countries || [];
+    const dl = document.getElementById('ov-country-datalist');
+    if (dl) {
+      dl.innerHTML = allCountryDetails.map(c => `<option value="${esc(c.country_name)}">${esc(c.country_code)} (${c.total} reports)</option>`).join('');
+    }
+    const sum = document.getElementById('ov-countries-summary');
+    if (sum) {
+      sum.textContent = `${res.total_countries} tracked countries · ${res.reported_countries} with explicitly source-located records.`;
+    }
+    renderCountryDetailsTable();
+  } catch (_) {}
+}
+
 async function loadOverview({ showSkeleton = false, notifyLabel = null } = {}) {
   const daysEl = document.getElementById('ov-days');
   const days = daysEl.value;
@@ -125,6 +249,7 @@ async function loadOverview({ showSkeleton = false, notifyLabel = null } = {}) {
     const [data, mapData] = await Promise.all([
       apiFetch(`/api/overview?days=${encodeURIComponent(days)}&lang=${encodeURIComponent(lang)}`),
       apiFetch(`/api/map/markers?days=${encodeURIComponent(days || 365)}`),
+      loadCountries(days || 365),
     ]);
     await renderOverviewData(data, mapData);
     if (notifyLabel) toast(`Updated view: ${notifyLabel}`);
@@ -174,7 +299,19 @@ document.getElementById('ov-refresh').addEventListener('click', async (e) => {
   }
 });
 
-window.addEventListener('tv:new_article', loadOverview);
+document.getElementById('ov-country-news-form')?.addEventListener('submit', (e) => {
+  e.preventDefault();
+  searchCountryNews(document.getElementById('ov-country-input')?.value || '');
+});
+document.getElementById('ov-country-clear')?.addEventListener('click', () => {
+  const inp = document.getElementById('ov-country-input');
+  if (inp) inp.value = '';
+  searchCountryNews('');
+});
+document.getElementById('ov-country-filter')?.addEventListener('input', renderCountryDetailsTable);
+document.getElementById('ov-country-reported-only')?.addEventListener('change', renderCountryDetailsTable);
+
+window.addEventListener('tv:new_article', () => loadOverview({ showSkeleton: false }));
 // Auto-refresh Overview every hour while open in browser
-setInterval(loadOverview, 60 * 60 * 1000);
+setInterval(() => loadOverview({ showSkeleton: false }), 60 * 60 * 1000);
 loadOverview();
